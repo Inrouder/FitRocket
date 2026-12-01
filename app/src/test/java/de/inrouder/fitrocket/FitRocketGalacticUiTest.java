@@ -75,10 +75,20 @@ public class FitRocketGalacticUiTest {
         int height=1782;
         // Autosizing text requests another traversal. Settle it, then draw the requested viewport.
         for(int pass=0;pass<2;pass++){idle();view.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));view.layout(0,0,width,height);}
-        Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);invalidateTree(view);Canvas canvas=new Canvas(bitmap);int saves=canvas.getSaveCount();Rect clip=canvas.getClipBounds();view.draw(canvas);assertEquals(saves,canvas.getSaveCount());assertEquals(clip,canvas.getClipBounds());
+        assertControlBounds(view);Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);invalidateTree(view);Canvas canvas=new Canvas(bitmap);int saves=canvas.getSaveCount();Rect clip=canvas.getClipBounds();view.draw(canvas);assertEquals(saves,canvas.getSaveCount());assertEquals(clip,canvas.getClipBounds());
         File directory=new File("build/outputs/pet-previews");assertTrue(directory.isDirectory()||directory.mkdirs());
         try(FileOutputStream out=new FileOutputStream(new File(directory,name))){assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));}
         if(name.contains("large-font")){StringBuilder tree=new StringBuilder();layoutTree(view,tree,0);java.nio.file.Files.write(new File(directory,name+"-layout.txt").toPath(),tree.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}return bitmap;
+    }
+    private void assertControlBounds(View view){
+        if(view.getVisibility()==View.GONE)return;
+        if(view instanceof FitRocketGalaxy.Row&&view.getHeight()>0){ViewGroup row=(ViewGroup)view;
+            for(int i=0;i<row.getChildCount();i++){View control=row.getChildAt(i);if(control.getVisibility()!=View.GONE&&(control instanceof Button||control instanceof EditText)){
+                assertTrue("Control top clipped: "+((TextView)control).getText(),control.getTop()>=row.getPaddingTop());
+                assertTrue("Control bottom clipped: "+((TextView)control).getText(),control.getBottom()<=row.getHeight()-row.getPaddingBottom());
+            }}
+        }
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)assertControlBounds(((ViewGroup)view).getChildAt(i));
     }
     private void invalidateTree(View view){view.invalidate();if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)invalidateTree(((ViewGroup)view).getChildAt(i));}
     private void layoutTree(View view,StringBuilder text,int depth){
@@ -159,6 +169,8 @@ public class FitRocketGalacticUiTest {
         JSONObject restored=new JSONArray(prefs.getString("savedAiRecipes","[]")).getJSONObject(0);assertTrue(restored.has("imageFile"));
         File file=new File(activity.getFilesDir(),"recipe_photos/"+restored.getString("imageFile"));assertTrue("Restored local photo: "+file,file.isFile());assertEquals(12,BitmapFactory.decodeFile(file.getAbsolutePath()).getWidth());
         assertEquals("SYNTHETIC-NOT-A-REAL-KEY",prefs.getString("geminiKey",""));
+        invoke("recipeScreen");capture("galactic-restored-user-photo.png");View displayed=root().findViewWithTag("galaxy-recipe-image:OWNGALAXY");assertTrue(displayed instanceof ImageView);
+        android.graphics.drawable.Drawable drawable=((ImageView)displayed).getDrawable();assertTrue(drawable instanceof android.graphics.drawable.BitmapDrawable);assertEquals(Color.MAGENTA,((android.graphics.drawable.BitmapDrawable)drawable).getBitmap().getPixel(0,0));
     }
     @Test public void animationBackupPreferenceDefaultsForOldFilesAndRejectsWrongTypes()throws Exception {
         assertTrue(FitRocketBackupCheck.galaxyMotion(new JSONObject()));assertFalse(FitRocketBackupCheck.galaxyMotion(new JSONObject().put("galaxyMotion",false)));
@@ -196,6 +208,31 @@ public class FitRocketGalacticUiTest {
     @Test public void fastingRingUsesTheIndividuallyEditedGoalDuration()throws Exception {
         start();JSONObject state=new JSONObject(prefs.getString("fasting",""));JSONObject active=state.getJSONObject("active");active.put("goal",active.getLong("start")+17*FitRocketFasting.HOUR);prefs.edit().putString("fasting",state.toString()).commit();
         invoke("fastingScreen");assertNotNull(find(root(),"von 17:00 h"));assertNotNull(find(root(),"Fasten beenden"));
+    }
+
+    private void tagged(View view,String prefix,List<View> into){if(view.getTag() instanceof String&&((String)view.getTag()).startsWith(prefix))into.add(view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)tagged(((ViewGroup)view).getChildAt(i),prefix,into);}
+    @Test public void recipeCardsKeepIdenticalHeightWithLongNamesAndAnUnreadablePhoto()throws Exception {
+        start();JSONObject first=new JSONObject(item("recipes","R002").toString()).put("id","OWNLONG").put("name","Eine sehr lange Hähnchen-Gemüse-Pfanne mit vielen frischen Zutaten").put("imageData","not-an-image");
+        prefs.edit().putString("savedAiRecipes",new JSONArray().put(first).toString()).commit();invoke("loadRecipes");invoke("recipeScreen");capture("galactic-refined-recipes.png");
+        List<View> cards=new ArrayList<>();tagged(root(),"galaxy-recipe-card:",cards);assertTrue(cards.size()>5);int height=cards.get(0).getHeight();for(View card:cards)assertEquals(String.valueOf(card.getTag()),height,card.getHeight());
+        List<View> pictures=new ArrayList<>();tagged(root(),"galaxy-recipe-image:",pictures);assertEquals(cards.size(),pictures.size());assertEquals("Rezeptbild: Eine sehr lange Hähnchen-Gemüse-Pfanne mit vielen frischen Zutaten",pictures.get(0).getContentDescription());assertEquals("not-an-image",new JSONArray(prefs.getString("savedAiRecipes","[]")).getJSONObject(0).getString("imageData"));
+    }
+    @Test public void adjacentControlsHaveGapsAndDoNotClipTheirText()throws Exception {
+        start();invoke("recipeScreen");capture("galactic-refined-controls.png");View create=find(root(),"Eigenes Rezept erstellen"),favorites=find(root(),"Favoriten"),options=find(root(),"Kochbuch-Optionen");
+        int[] first=new int[2],second=new int[2];create.getLocationOnScreen(first);favorites.getLocationOnScreen(second);assertTrue(second[1]>=first[1]+create.getHeight()+16);assertTrue(options.getLeft()>=favorites.getRight()+8);assertTrue(favorites.getHeight()>=104);assertEquals(favorites.getHeight(),options.getHeight());
+        invoke("petScreen");capture("galactic-refined-pet.png");View feed=find(root(),"Füttern"),play=find(root(),"Spielen"),stroke=find(root(),"Streicheln");assertTrue(play.getLeft()>feed.getRight());assertTrue(stroke.getLeft()>play.getRight());assertEquals(feed.getHeight(),stroke.getHeight());
+    }
+
+    @Test public void allFourWalkingFramesKeepEveryOutfitAttachedInBothDirections()throws Exception {
+        FitRocketPetScene scene=new FitRocketPetScene(RuntimeEnvironment.getApplication());File directory=new File("build/outputs/pet-previews");assertTrue(directory.isDirectory()||directory.mkdirs());
+        for(String gear:new String[]{"dog_ears","rocket_cap","star_crown"}){
+            Bitmap sheet=Bitmap.createBitmap(1400,1760,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(sheet);
+            for(int direction=0;direction<2;direction++)for(int frame=0;frame<4;frame++)for(int stage=0;stage<5;stage++){
+                FitRocketPetMotion.Frame pose=new FitRocketPetMotion.Frame(FitRocketPetMotion.Action.ROAM,FitRocketPetMotion.Pose.WALK,frame,direction==0?1:-1,.5f,0,0,.84f,0,0,0,0);
+                canvas.save();canvas.translate(stage*280,(direction*4+frame)*220);scene.draw(canvas,280,220,stage,0,gear,"ball",pose);canvas.restore();
+            }
+            try(FileOutputStream out=new FileOutputStream(new File(directory,"galactic-refined-walk-"+gear+".png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
+        }
     }
 
 }

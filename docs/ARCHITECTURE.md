@@ -149,3 +149,7 @@ HTTP 503 ist laut Google eine zeitweilige Nichtverfügbarkeit/Überlastung; aus 
 ## Galaktik Dark (v0.19.0)
 
 `FitRocketGalaxy` bündelt native Darstellungsbausteine. `FitRocketTheme.GALACTIC` ergänzt die klassischen Paletten; einmalige optische Migration mit lokal gespeichertem vorherigem Theme. `MainActivity` verzweigt auf native Galaktik-Layouts und verwendet die bisherigen Domain-/Speicherpfade. `galaxyMotion` ist ein streng geprüfter optionaler Boolean in Backup-Schema 7 (fehlend = true). Lebensmittel-/Rezeptformular und KI-Entwurf werden bei Activity-Neustart temporär wiederhergestellt. Details, Bildquellen, Navigation und Backup-Tag: [GALAKTIK_DARK.md](GALAKTIK_DARK.md).
+
+## Galaktik-Verfeinerung und Gemüse (v0.19.1)
+
+Native Spalten/Zeilen steuern Abstände und inhaltsabhängige Höhen; Rezeptkarten reservieren einheitliche Bild-/Textbereiche und lesen Fotos mit geprüftem Fallback. Pet-Anker unterscheiden alle Laufbilder/Stimmungen und bleiben unabhängig vom Spielstand. `FitRocketVegetables` erweitert ausschließlich die strenge Vollnamen-Zuordnung in `FitRocketZeroPoints` auf bekannte Gemüsevarianten. Keine Änderung der Formel, Katalog-JSONs, historischen Mahlzeiten oder Backup-Schemaversion. [Details](GALAKTIK_REFINEMENT.md).

@@ -1,6 +1,6 @@
-# Aktuelle Version: FitRocket v0.19.0
+# Aktuelle Version: FitRocket v0.19.1
 
-Galaktik Dark als native Android-Oberfläche mit PNG-Pixelwelt, skalierbaren Icons und weiterhin verfügbarem klassischen Design. [Aktuelle Release-Notizen](releases/v0.19.0.md) · [Design, Daten und Rückweg](GALAKTIK_DARK.md).
+Mehr Platz in Galaktik Dark, gleichmäßige Rezeptkarten, korrigierter Pet-Kopfschmuck und zuverlässigere ZeroPoints-Zuordnung für bekannte Gemüsevarianten. [Aktuelle Release-Notizen](releases/v0.19.1.md) · [Prüfung und Grenzen](GALAKTIK_REFINEMENT.md).
 
 Die folgenden Abschnitte dokumentieren das historische Release 0.18.0.
 

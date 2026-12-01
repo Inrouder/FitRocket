@@ -35,11 +35,11 @@ public final class FitRocketPetUi {
     public void resume(){foreground=true;dayHandler.removeCallbacks(dayCheck);if(!renderedDate.equals(LocalDate.now().toString()))render(null);else {if(petView!=null)petView.setRunning(true);dayHandler.postDelayed(dayCheck,30000);}}
     public void clear(){pause();petView=null;}
     private int dp(float n){return (int)(n*activity.getResources().getDisplayMetrics().density+0.5f);}
-    private LinearLayout column(){LinearLayout l=new LinearLayout(activity);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private LinearLayout column(){LinearLayout l=FitRocketTheme.isGalactic(activity)?new FitRocketGalaxy.Column(activity,8):new LinearLayout(activity);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String value,int size){TextView t=new TextView(activity);t.setText(value);t.setTextSize(size);t.setTypeface(FitRocketTheme.font(activity));t.setTextColor(FitRocketTheme.text(activity));t.setPadding(dp(5),dp(5),dp(5),dp(5));return t;}
     private TextView caption(String value){TextView t=text(value,13);t.setTextColor(FitRocketTheme.secondary(activity));return t;}
-    private LinearLayout card(){LinearLayout c=column();c.setPadding(dp(13),dp(12),dp(13),dp(12));c.setBackground(FitRocketTheme.isGalactic(activity)?FitRocketGalaxy.surface(activity,20):shape(FitRocketTheme.surface(activity),24));c.setElevation(FitRocketTheme.isGalactic(activity)?0:dp(5));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(12));c.setLayoutParams(p);return c;}
+    private LinearLayout card(){LinearLayout c=column();c.setPadding(dp(FitRocketTheme.isGalactic(activity)?16:13),dp(FitRocketTheme.isGalactic(activity)?16:12),dp(FitRocketTheme.isGalactic(activity)?16:13),dp(FitRocketTheme.isGalactic(activity)?16:12));c.setBackground(FitRocketTheme.isGalactic(activity)?FitRocketGalaxy.surface(activity,20):shape(FitRocketTheme.surface(activity),24));if(FitRocketTheme.isGalactic(activity))FitRocketGalaxy.depth(c,true);else c.setElevation(dp(5));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,dp(12));c.setLayoutParams(p);return c;}
     private Button button(String name,Runnable action){
         Button b=new Button(activity);b.setText(name);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(FitRocketTheme.text(activity));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(8),dp(9),dp(8),dp(9));
@@ -85,7 +85,7 @@ public final class FitRocketPetUi {
             petView.show(stage,mood,state.optString("equippedHead"),state.optString("equippedToy"));
             petView.setBackground(shape(FitRocketTheme.map(activity,Color.rgb(240,231,255)),20));petView.setClipToOutline(true);
             hero.addView(petView,new LinearLayout.LayoutParams(-1,dp(galactic?195:270)));
-            if(galactic){LinearLayout names=new LinearLayout(activity);names.setGravity(Gravity.CENTER_VERTICAL);names.addView(title,new LinearLayout.LayoutParams(0,-2,1));stageLabel.setText("Stufe "+(stage+1));names.addView(stageLabel);hero.addView(names);}petView.setRunning(foreground);
+            if(galactic){LinearLayout names=FitRocketTheme.isGalactic(activity)?new FitRocketGalaxy.Row(activity):new LinearLayout(activity);names.setGravity(Gravity.CENTER_VERTICAL);names.addView(title,new LinearLayout.LayoutParams(0,-2,1));stageLabel.setText("Stufe "+(stage+1));names.addView(stageLabel);hero.addView(names);}petView.setRunning(foreground);
             petView.setOnClickListener(v->run(()->care(false)));
             if(action!=null)petView.animate(action);
             String[] moods={"Glücklich","Entspannt","Traurig","Grummelig","Monsterlaune · Zähnchen voraus!"};
@@ -106,10 +106,10 @@ public final class FitRocketPetUi {
                 bar.setProgressTintList(android.content.res.ColorStateList.valueOf(FitRocketTheme.accent(activity)));balances.addView(bar,new LinearLayout.LayoutParams(-1,dp(16)));
                 balances.addView(caption("Noch "+FitRocketPet.points(target-fed)+" Futterpunkte bis zur nächsten Stufe."));
             }else balances.addView(caption("Sternenwächter erreicht! Dein Begleiter freut sich weiter über eure gemeinsamen Momente."));
-            LinearLayout actions=new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout actions=FitRocketTheme.isGalactic(activity)?new FitRocketGalaxy.Row(activity):new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);
             actions.addView(button("Füttern",()->feedDialog()),weighted());
             actions.addView(button("Spielen",()->care(true)),weighted());
-            actions.addView(button("Streicheln",()->care(false)),weighted());if(galactic)root.addView(actions);else balances.addView(actions);root.addView(balances);
+            actions.addView(button("Streicheln",()->care(false)),weighted());if(galactic){LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,-2);space.setMargins(0,dp(4),0,dp(16));root.addView(actions,space);}else balances.addView(actions);root.addView(balances);
             if(galactic){galaxyEvolution(stage);wardrobe(snapshot);}
 
             LinearLayout food=card();food.addView(text("Gespart wird zu Futter",18));

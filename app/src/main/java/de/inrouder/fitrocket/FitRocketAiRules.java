@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * FitRocket remains the only points calculator. Never accepts an AI-supplied points figure.
- * A zero-point catalogue match requires both the ID AND exact normalized food name.
+ * A supplied catalogue ID requires an exact name; approved whole-name aliases resolve locally.
  */
 public final class FitRocketAiRules {
     private FitRocketAiRules(){}

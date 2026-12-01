@@ -18,6 +18,38 @@ public final class FitRocketGalaxy {
         GOLD=Color.rgb(255,218,122),LINE=Color.rgb(77,83,123);
     private static final Map<String,Bitmap> bitmaps=new HashMap<>();
     private FitRocketGalaxy(){}
+    /** Spacing is part of the layout, not decorative padding inside neighbouring buttons. */
+    public static class Column extends LinearLayout {
+        private final int gap;
+        public Column(Context c,int gapDp){super(c);gap=dp(c,gapDp);setOrientation(VERTICAL);setClipChildren(true);setClipToPadding(false);}
+        @Override public void onViewAdded(View child){
+            super.onViewAdded(child);space(child);int next=indexOfChild(child)+1;if(next<getChildCount())space(getChildAt(next));
+        }
+        private void space(View child){
+            ViewGroup.LayoutParams raw=child.getLayoutParams();
+            if(!(raw instanceof LinearLayout.LayoutParams))return;
+            LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)raw;
+            int index=indexOfChild(child);View previous=index>0?getChildAt(index-1):null;
+            LinearLayout.LayoutParams before=previous!=null&&previous.getLayoutParams() instanceof LinearLayout.LayoutParams?(LinearLayout.LayoutParams)previous.getLayoutParams():null;
+            if(getOrientation()==VERTICAL){if(before!=null)p.topMargin=Math.max(p.topMargin,Math.max(0,gap-before.bottomMargin));}
+            else if(before!=null)p.leftMargin=Math.max(p.leftMargin,Math.max(0,gap-before.rightMargin));
+            if(child instanceof Button||child instanceof EditText||child instanceof Spinner){
+                int minimum=Math.max(dp(getContext(),52),p.height>0?p.height:0);child.setMinimumHeight(minimum);
+                if(child instanceof TextView)((TextView)child).setMinHeight(minimum);
+                // Asymmetric vertical margins can move centered children above a horizontal row.
+                if(getOrientation()==HORIZONTAL){p.topMargin=0;p.bottomMargin=0;}
+                p.height=getOrientation()==VERTICAL?LayoutParams.WRAP_CONTENT:LayoutParams.MATCH_PARENT;
+            }
+            child.setLayoutParams(p);
+        }
+    }
+    public static final class Row extends Column {
+        public Row(Context c){super(c,10);setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);}
+    }
+    public static void depth(View view,boolean glow){
+        view.setElevation(dp(view.getContext(),glow?5:3));
+        if(android.os.Build.VERSION.SDK_INT>=28){view.setOutlineAmbientShadowColor(glow?0x70705bd5:0x66000000);view.setOutlineSpotShadowColor(glow?0x805a8fbb:0x90000000);}
+    }
     public static int dp(Context c,float n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     public static boolean active(Context c){return FitRocketTheme.isGalactic(c);}
     public static boolean motion(Context c){return !active(c)||(ValueAnimator.areAnimatorsEnabled()
@@ -37,7 +69,7 @@ public final class FitRocketGalaxy {
         text.setCompoundDrawablesRelative(icon(text.getContext(),name,color,size),null,null,null);
         text.setCompoundDrawablePadding(dp(text.getContext(),8));
     }
-    public static GradientDrawable surface(Context c,int radius){return fill(c,new int[]{Color.rgb(33,39,69),Color.rgb(19,25,48)},radius,LINE);}
+    public static GradientDrawable surface(Context c,int radius){return fill(c,new int[]{Color.rgb(37,44,75),Color.rgb(20,26,47)},radius,Color.rgb(83,96,132));}
     public static GradientDrawable fill(Context c,int[] colors,int radius,int border){
         GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);
         d.setCornerRadius(dp(c,radius));if(border!=Color.TRANSPARENT)d.setStroke(dp(c,1),border);return d;
@@ -53,7 +85,7 @@ public final class FitRocketGalaxy {
         b.setTextColor(INK);b.setBackground(primary?primary(c,17):surface(c,16));
         b.setAllCaps(false);b.setMinHeight(dp(c,46));b.setMinimumHeight(dp(c,46));
         b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(c,12),dp(c,8),dp(c,12),dp(c,8));
-        b.setElevation(0);type(b,Typeface.BOLD);spring(b);
+        b.setStateListAnimator(null);depth(b,primary);type(b,Typeface.BOLD);spring(b);
     }
     public static void spring(View v){
         if(!active(v.getContext()))return;
@@ -142,6 +174,8 @@ public final class FitRocketGalaxy {
         public void draw(Canvas c){
             Rect b=getBounds();float inset=dp(context,ellipse?8:13);RectF r=new RectF(b.left+inset,b.top+inset,b.right-inset,b.bottom-inset);
             p.setStyle(Paint.Style.FILL);p.setColor(0xe91a1b37);c.drawOval(r,p);
+            p.setStyle(Paint.Style.STROKE);p.setShader(null);
+            for(int width:new int[]{14,10,7}){p.setStrokeWidth(dp(context,width));p.setColor(width==14?0x077a7bff:width==10?0x0c9d77ff:0x1477bbef);c.drawOval(r,p);}
             p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(dp(context,ellipse?4:6));p.setShader(null);p.setColor(0xff3d3f66);c.drawOval(r,p);
             Shader gradient=new SweepGradient(r.centerX(),r.centerY(),new int[]{CYAN,VIOLET,Color.rgb(200,143,255),CYAN},null);
             Matrix rotate=new Matrix();rotate.setRotate(-90,r.centerX(),r.centerY());gradient.setLocalMatrix(rotate);p.setShader(gradient);

@@ -69,3 +69,7 @@ Die Logiktests prüfen rückwirkenden Start, frühere/spätere Startkorrektur mi
 ### Galaktik Dark (v0.19.0)
 
 `FitRocketGalacticUiTest` prüft die neuen nativen Seiten getrennt von den ausdrücklich klassischen Flowtests. Renderings: `galactic-overview.png`, zwölf Einzelansichten, `galactic-narrow.png`, `galactic-large-font.png` und `galactic-outfit-*.png` im bisherigen Vorschauartefakt. API 26/28/35, Systemschrift 2, Domain-Invarianz, Buchungen, Formularwiederherstellung, Bewegungsbestätigung, Wasserziele und echter Export-/Importpfad mit Foto werden geprüft. Nach Änderungen Kontaktbögen visuell mit der gespeicherten Vorlage vergleichen; weiterhin kein physischer Gerätetest. [Umsetzung und manueller Rückweg](GALAKTIK_DARK.md).
+
+### Galaktik-Verfeinerung (v0.19.1)
+
+`FitRocketVegetablesTest` prüft echte Katalogverweise, 100 g/10 kg, Rezepte, Öl, Overrides, Vollnamen-Abgrenzung und Metadatenerhalt. `FitRocketGalacticUiTest` ergänzt gleich hohe Rezeptkarten bei langen Titeln/unlesbarem Foto, Aktionsabstände und alle vier Laufphasen in beiden Richtungen. `FitRocketPetRigTest` verhindert das Wiederverwenden eines einzigen Kopfankers für verschiedene Frames. Die neuen Kontaktbögen visuell mit den Nutzerscreenshots vergleichen. Kein physischer Gerätetest oder Live-KI-Aufruf. [Hintergrund](GALAKTIK_REFINEMENT.md).
