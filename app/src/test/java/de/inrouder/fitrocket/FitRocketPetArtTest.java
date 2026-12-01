@@ -8,6 +8,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.*;
 import static org.junit.Assert.*;
+import org.json.*;
+import java.nio.charset.StandardCharsets;
 
 /** Verify actual raster assets contain every required growth/mood frame, rather than empty placeholders. */
 @RunWith(RobolectricTestRunner.class)
@@ -38,6 +40,24 @@ public class FitRocketPetArtTest {
     @Test public void everyStageHasFourWalkFrames()throws Exception {atlas(image("fitrocket_pet_walk.png"),5,4);}
     @Test public void eatingPlayingAndPettingHaveSeparatePixelPoses()throws Exception {atlas(image("fitrocket_pet_actions.png"),5,6);}
     @Test public void bowlsHandAndFoodAreRasterSprites()throws Exception {atlas(image("fitrocket_pet_props.png"),3,2);}
+    @Test public void eachAccessoryHasSeventyFiveCompleteDressedRasterFrames()throws Exception {
+        android.content.Context context=org.robolectric.RuntimeEnvironment.getApplication();JSONObject metadata;
+        try(java.io.InputStream input=context.getAssets().open("pet_outfits.json")){metadata=new JSONObject(new String(input.readAllBytes(),StandardCharsets.UTF_8));}
+        String[] poses={"idle","walk","actions"};int[] counts={25,20,30};
+        java.util.Set<Integer> artwork=new java.util.HashSet<>();
+        for(String gear:new String[]{"dog_ears","rocket_cap","star_crown"})for(int pose=0;pose<3;pose++){
+            String name=gear+"_"+poses[pose];Bitmap sheet=image("fitrocket_pet_"+name+".png");JSONArray frames=metadata.getJSONArray(name);assertEquals(name,counts[pose],frames.length());
+            assertTrue(sheet.hasAlpha());int hash=1;
+            for(int i=0;i<frames.length();i++){
+                JSONArray box=frames.getJSONArray(i);assertEquals(sheet.getWidth(),box.getInt(4));assertEquals(sheet.getHeight(),box.getInt(5));
+                int left=box.getInt(0),top=box.getInt(1),right=box.getInt(2),bottom=box.getInt(3);
+                assertTrue(name+" "+i,left>=0&&top>=0&&right<=sheet.getWidth()&&bottom<=sheet.getHeight());assertTrue(right-left>70&&bottom-top>70);
+                int visible=0;for(int y=top;y<bottom;y++)for(int x=left;x<right;x++){int pixel=sheet.getPixel(x,y);if((pixel>>>24)>180)visible++;hash=31*hash+pixel;}
+                assertTrue("Empty dressed frame: "+name+" "+i,visible>3000);
+            }
+            assertTrue("An outfit reuses another outfit’s artwork",artwork.add(hash));sheet.recycle();
+        }
+    }
     @Test public void gardenIsAnActualLandscapeBitmap()throws Exception {
         Bitmap garden=image("fitrocket_pet_garden.png");assertTrue(garden.getWidth()>garden.getHeight());assertTrue(garden.getHeight()>=512);
         assertNotEquals(garden.getPixel(100,100),garden.getPixel(garden.getWidth()/2,garden.getHeight()/2));

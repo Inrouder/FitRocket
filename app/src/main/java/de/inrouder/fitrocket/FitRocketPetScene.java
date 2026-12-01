@@ -2,11 +2,16 @@ package de.inrouder.fitrocket;
 
 import android.content.Context;
 import android.graphics.*;
+import org.json.*;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 
 /** Renders the same raster scene for the live view and deterministic Android preview tests. */
 public final class FitRocketPetScene {
     private static final float[] SIZE={0.43f,0.55f,0.64f,0.73f,0.83f};
     private static Atlas idle,walk,actions,items,props;
+    private static final Atlas[][] outfits=new Atlas[4][3];
     private static Bitmap garden;
     private static final Envelope[][] envelopes=new Envelope[5][4];
     private static final class Envelope {
@@ -23,6 +28,19 @@ public final class FitRocketPetScene {
         final Bitmap bitmap;
         final Rect[] frames;
         final int[] heights;
+        Atlas(Context c,int resource,int columns,JSONArray rectangles){
+            bitmap=decode(c,resource);frames=new Rect[rectangles.length()];heights=new int[columns];
+            if(bitmap==null)throw new IllegalStateException("Pet-Grafik fehlt.");
+            // Explicit full-sprite bounds: action poses are wider/lower than idle cells.
+            // Never cut a moving tail, helmet or floppy ear at an assumed uniform cell edge.
+            try{for(int i=0;i<frames.length;i++){
+                JSONArray box=rectangles.getJSONArray(i);
+                float sx=bitmap.getWidth()/(float)box.getInt(4),sy=bitmap.getHeight()/(float)box.getInt(5);
+                Rect frame=new Rect(Math.max(0,(int)Math.floor(box.getInt(0)*sx)),Math.max(0,(int)Math.floor(box.getInt(1)*sy)),
+                    Math.min(bitmap.getWidth(),(int)Math.ceil(box.getInt(2)*sx)),Math.min(bitmap.getHeight(),(int)Math.ceil(box.getInt(3)*sy)));
+                frames[i]=frame;heights[i%columns]=Math.max(heights[i%columns],frame.height());
+            }}catch(JSONException e){throw new IllegalStateException("Ungültiger Pet-Sprite-Atlas.",e);}
+        }
         Atlas(Context c,int resource,int columns,int rows){this(c,resource,columns,rows,null,null);}
         Atlas(Context c,int resource,int columns,int rows,int[] cutsX,int[] cutsY){
             bitmap=decode(c,resource);frames=new Rect[columns*rows];heights=new int[columns];
@@ -52,21 +70,31 @@ public final class FitRocketPetScene {
         items=new Atlas(c,R.drawable.fitrocket_pet_items,3,2);
         props=new Atlas(c,R.drawable.fitrocket_pet_props,3,2);
         garden=decode(c,R.drawable.fitrocket_pet_garden);
+        outfits[0]=new Atlas[]{idle,walk,actions};
+        int[][] resources={
+            {R.drawable.fitrocket_pet_dog_ears_idle,R.drawable.fitrocket_pet_dog_ears_walk,R.drawable.fitrocket_pet_dog_ears_actions},
+            {R.drawable.fitrocket_pet_rocket_cap_idle,R.drawable.fitrocket_pet_rocket_cap_walk,R.drawable.fitrocket_pet_rocket_cap_actions},
+            {R.drawable.fitrocket_pet_star_crown_idle,R.drawable.fitrocket_pet_star_crown_walk,R.drawable.fitrocket_pet_star_crown_actions}};
+        try(InputStream input=c.getAssets().open("pet_outfits.json")){
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream();byte[] buffer=new byte[4096];int read;
+            while((read=input.read(buffer))!=-1)bytes.write(buffer,0,read);
+            JSONObject metadata=new JSONObject(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
+            String[] names={"dog_ears","rocket_cap","star_crown"},poses={"idle","walk","actions"};
+            int[] counts={25,20,30};
+            for(int gear=1;gear<=3;gear++)for(int pose=0;pose<3;pose++){
+                JSONArray frames=metadata.getJSONArray(names[gear-1]+"_"+poses[pose]);
+                if(frames.length()!=counts[pose])throw new IllegalStateException("Unvollständiger Pet-Sprite-Atlas.");
+                outfits[gear][pose]=new Atlas(c,resources[gear-1][pose],5,frames);
+            }
+        }catch(Exception e){throw new IllegalStateException("Pet-Outfits konnten nicht geladen werden.",e);}
         for(int stage=0;stage<5;stage++)for(int gear=0;gear<4;gear++)envelopes[stage][gear]=envelope(stage,gear);
     }
     /** One envelope per growth stage/outfit keeps scale and travel bounds constant across poses. */
     private static Envelope envelope(int stage,int gear){
         Envelope result=new Envelope();
-        for(Atlas atlas:new Atlas[]{idle,walk,actions})for(int row=0;row<atlas.frames.length/5;row++){
-            FitRocketPetMotion.Pose pose=atlas==idle?FitRocketPetMotion.Pose.IDLE:atlas==walk?FitRocketPetMotion.Pose.WALK:
-                row<2?FitRocketPetMotion.Pose.EAT:row<4?FitRocketPetMotion.Pose.POUNCE:FitRocketPetMotion.Pose.PETTED;
+        for(Atlas atlas:outfits[gear])for(int row=0;row<atlas.frames.length/5;row++){
             Rect frame=atlas.frames[row*5+stage];float width=frame.width()/(float)atlas.heights[stage],height=frame.height()/(float)atlas.heights[stage];
             include(result,-width/2,-height,width,height,0,0,0);
-            if(gear>0){
-                Rect item=items.frames[gear-1];String name=gear==1?"dog_ears":gear==2?"rocket_cap":"star_crown";
-                FitRocketPetRig.Mount mount=FitRocketPetRig.mount(stage,pose,row,name,width,height,item.width()/(float)item.height());
-                include(result,mount.left,mount.top,mount.width,mount.height,mount.pivotX,mount.pivotY,mount.angle);
-            }
         }
         return result;
     }
@@ -86,36 +114,31 @@ public final class FitRocketPetScene {
     private void item(Canvas c,Atlas atlas,int frame,float x,float y,float width){
         Rect source=atlas.frames[frame];draw(c,atlas.bitmap,source,x,y,width,width*source.height()/Math.max(1,source.width()));
     }
-    private void mount(Canvas c,FitRocketPetRig.Mount m,int index){
-        if(m==null)return;c.save();c.rotate(m.angle,m.pivotX,m.pivotY);
-        draw(c,items.bitmap,items.frames[index-1],m.left,m.top,m.width,m.height);c.restore();
-    }
     public void draw(Canvas c,float w,float h,int stage,int mood,String head,String toy,FitRocketPetMotion.Frame motion){
         if(w<=0||h<=0)return;
         c.save();c.clipRect(0,0,w,h);
         Bitmap backdrop=galacticGarden==null?garden:galacticGarden;
         float ratio=Math.max(w/backdrop.getWidth(),h/backdrop.getHeight()),gw=backdrop.getWidth()*ratio,gh=backdrop.getHeight()*ratio;
         draw(c,backdrop,null,(w-gw)*(galactic?.63f:.5f),(h-gh)/2,gw,gh);
-        Atlas atlas=idle;int frame=mood*5+stage;FitRocketPetMotion.Pose rigPose=motion.pose;
+        int gearIndex=FitRocketPet.itemIndex(head);if(gearIndex<1||gearIndex>3)gearIndex=0;
+        Atlas[] costume=outfits[gearIndex];Atlas atlas=costume[0];int frame=mood*5+stage;FitRocketPetMotion.Pose rigPose=motion.pose;
         switch(motion.pose){
             case WALK:
-                if(mood<2){atlas=walk;frame=(motion.sprite%4)*5+stage;}
+                if(mood<2){atlas=costume[1];frame=(motion.sprite%4)*5+stage;}
                 else rigPose=FitRocketPetMotion.Pose.IDLE; // keep sad/angry/monster faces while shuffling
                 break;
-            case EAT:atlas=actions;frame=(motion.sprite%2)*5+stage;break;
-            case POUNCE:atlas=actions;frame=(2+motion.sprite%2)*5+stage;break;
-            case PETTED:atlas=actions;frame=(4+motion.sprite%2)*5+stage;break;
+            case EAT:atlas=costume[2];frame=(motion.sprite%2)*5+stage;break;
+            case POUNCE:atlas=costume[2];frame=(2+motion.sprite%2)*5+stage;break;
+            case PETTED:atlas=costume[2];frame=(4+motion.sprite%2)*5+stage;break;
             default:break;
         }
         int rigFrame=rigPose==FitRocketPetMotion.Pose.IDLE?mood:motion.sprite;
-        Rect source=atlas.frames[frame];int gearIndex=FitRocketPet.itemIndex(head);
-        if(gearIndex<1||gearIndex>3)gearIndex=0;
+        Rect source=atlas.frames[frame];
         Envelope envelope=envelopes[stage][gearIndex];
-        float span=Math.max(-envelope.left,envelope.right)+(galactic?.16f:0);
-        float unit=Math.min(h*SIZE[stage],Math.min(w*0.85f/(2*span),h*0.80f/(-envelope.top+(galactic?.2f:0))));
+        boolean vectorHelmet=galactic&&gearIndex==0;
+        float span=Math.max(-envelope.left,envelope.right)+(vectorHelmet?.16f:0);
+        float unit=Math.min(h*SIZE[stage],Math.min(w*0.85f/(2*span),h*0.80f/(-envelope.top+(vectorHelmet?.2f:0))));
         float scale=unit/atlas.heights[stage],bw=source.width()*scale,bh=source.height()*scale;
-        FitRocketPetRig.Mount gear=null;
-        if(gearIndex>0){Rect g=items.frames[gearIndex-1];gear=FitRocketPetRig.mount(stage,rigPose,rigFrame,head,bw,bh,g.width()/(float)g.height());}
         float extent=span*unit;
         float padding=w*0.035f,minX=extent+padding,maxX=w-extent-padding;
         float center=minX+(maxX-minX)*motion.x,ground=h*0.91f-motion.bob*h;
@@ -130,20 +153,13 @@ public final class FitRocketPetScene {
         float bowlY=stage==4?Math.min(h*0.88f,mouthY+h*0.10f):h*0.91f;
         if(motion.action==FitRocketPetMotion.Action.FEED)item(c,props,motion.phase>0.76f?1:0,bowlX,bowlY-bowlWidth*0.45f,bowlWidth);
         c.save();c.translate(center,ground);c.scale(motion.facing,1);c.rotate(motion.tilt);
-        if(gear!=null&&gear.behind)mount(c,gear,gearIndex);
+        // Every equipped costume is a complete, already dressed raster actor for this exact pose.
+        // No independently positioned headwear layer can slide over its face or detach while walking.
         draw(c,atlas.bitmap,source,-bw/2,-bh,bw,bh);
-        if(gear!=null&&!gear.behind)mount(c,gear,gearIndex);
-        if(gear!=null&&gear.behind){
-            // Only the headband bridge is in front; ears hang behind the cheeks/gills.
-            c.save();c.rotate(gear.angle,gear.pivotX,gear.pivotY);
-            c.clipRect(gear.left+gear.width*.30f,gear.top,gear.left+gear.width*.70f,gear.top+gear.height*.32f);
-            draw(c,items.bitmap,items.frames[gearIndex-1],gear.left,gear.top,gear.width,gear.height);c.restore();
-        }
-        if(galactic){
-            // Transparent vector glass follows the same anatomical slots as every raster pose.
-            // Existing headwear remains visible and moves inside the bubble.
+        if(vectorHelmet){
+            // Only the unequipped original actor needs a separately drawn glass helmet.
             float cx=-bw/2+bw*slot.x,eyes=-bh+bh*slot.eyesY,radius=bw*slot.width*.85f;
-            helmet.set(cx-radius,Math.min(eyes-radius*1.1f,gear==null?eyes-radius*1.1f:gear.top-bw*slot.width*.07f),cx+radius,eyes+radius*.80f);
+            helmet.set(cx-radius,eyes-radius*1.1f,cx+radius,eyes+radius*.80f);
             glass.setStyle(Paint.Style.FILL);glass.setColor(0x0d73baff);c.drawOval(helmet,glass);
             glass.setStyle(Paint.Style.STROKE);glass.setStrokeWidth(Math.max(1.2f,unit*.016f));glass.setColor(0xc0a1eaff);c.drawOval(helmet,glass);
             glass.setColor(0xe6edf8ff);glass.setStrokeWidth(Math.max(1.5f,unit*.022f));

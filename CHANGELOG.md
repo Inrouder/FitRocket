@@ -1,5 +1,13 @@
 # FitRocket – Versionshinweise
 
+## 0.19.2 – Angepasste Pet-Sprite-Sheets, Wochenblase und ZeroPoints-Liste
+
+- Hundeohren, Raketen-Kappe und Sternenkrone erhalten jeweils eigene vollständige Rasterfiguren für fünf Stufen, fünf Stimmungen, vier Laufphasen und sechs Interaktionsbilder: 75 Frames pro Accessoire. Helm und Kopfschmuck sind Teil der Figur; explizite Frame-Grenzen verhindern abgeschnittene Spielposen. Getrennte Accessoire-Montagen entfallen.
+- Galaktik-Tagebuch zeigt echte verbleibende Wochenpunkte als sanft schwebende Blase im Pet-Garten, mit direktem Zugang zum Wochenkonto und pausierter Bewegung bei Hintergrund/reduzierten Animationen.
+- Doppelte große Barcode-Karte entfernt; kleiner Scanner und manuelle Nummerneingabe bleiben. ZeroPoints listet alle verfügbaren Produkte ohne Ergebnislimit, mit Scrollleiste und Trefferzahl. Filter wird in Produktansichten und beim Drehen beibehalten.
+- Keine Datenmigration, keine Katalog-, Punktformel- oder Backup-Schemaänderung. Versionscode 56.
+- [Details und Tests](docs/PET_OUTFITS_AND_WEEK_BUBBLE.md).
+
 ## 0.19.1 – Abstände, einheitliche Rezeptkarten, Pet und Gemüse
 
 - Native Galaktik-Layouts verwenden echte Außenabstände und inhaltsabhängige Mindesthöhen, einschließlich Eingabeformularen, Schrittsteuerungen und Pet-Aktionen. Punkteorbit und Garten überlappen sich nicht mehr.

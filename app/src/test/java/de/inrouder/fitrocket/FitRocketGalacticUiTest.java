@@ -211,6 +211,43 @@ public class FitRocketGalacticUiTest {
     }
 
     private void tagged(View view,String prefix,List<View> into){if(view.getTag() instanceof String&&((String)view.getTag()).startsWith(prefix))into.add(view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)tagged(((ViewGroup)view).getChildAt(i),prefix,into);}
+    @Test public void zeroPointsShowsTheEntireCatalogAndKeepsOnlyTheSmallScanner()throws Exception {
+        start();invoke("searchScreen");assertNull(find(root(),"Barcode scannen"));assertNotNull(find(root(),"Nummer eingeben"));
+        List<View> scanners=new ArrayList<>();collectDescription(root(),"Barcode scannen",scanners);assertEquals(1,scanners.size());assertTrue(scanners.get(0) instanceof Button);
+        click("ZeroPoints");List<View> rows=new ArrayList<>();tagged(root(),"food-result:",rows);
+        Set<String> names=new HashSet<>();List<String> ids=new ArrayList<>();
+        for(JSONObject food:list("foods")){JSONObject f=FitRocketZeroPoints.apply(food);if("basic".equals(f.optString("status"))&&names.add(FitRocketAiRules.normalize(f.optString("name"))))ids.add(f.optString("id"));}
+        assertTrue(ids.size()>70);assertEquals(ids.size(),rows.size());
+        for(String id:ids)assertNotNull(id,root().findViewWithTag("food-result:"+id));
+        View results=root().findViewWithTag("galaxy-food-results");ScrollView scroll=(ScrollView)results.getParent().getParent();assertTrue(scroll.isVerticalScrollBarEnabled());assertFalse(scroll.isScrollbarFadingEnabled());
+        capture("galactic-zero-points.png");scroll.fullScroll(View.FOCUS_DOWN);idle();assertTrue(scroll.getScrollY()>0);
+        JSONObject last=item("foods",ids.get(ids.size()-1));root().findViewWithTag("food-result:"+last.getString("id")).performClick();idle();assertNotNull(find(root(),last.getString("name")));
+        controller.recreate();activity=controller.get();idle();invoke("searchScreen");rows.clear();tagged(root(),"food-result:",rows);assertEquals(ids.size(),rows.size());
+        input(root(),"Lebensmittel suchen …").setText("Tomaten");rows.clear();tagged(root(),"food-result:",rows);assertTrue(rows.size()>0);assertTrue(rows.size()<ids.size());
+        int filtered=rows.size();controller.recreate();activity=controller.get();idle();assertEquals("Tomaten",input(root(),"Lebensmittel suchen …").getText().toString());rows.clear();tagged(root(),"food-result:",rows);assertEquals(filtered,rows.size());
+        click("Alle");assertFalse(((ScrollView)root().findViewWithTag("galaxy-food-results").getParent().getParent()).isVerticalScrollBarEnabled());
+    }
+    private void collectDescription(View view,String text,List<View> matches){if(text.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))matches.add(view);if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)collectDescription(((ViewGroup)view).getChildAt(i),text,matches);}
+    @Test public void weeklyBubbleUsesTheRealWalletAndDoesNotMutatePetOrFood()throws Exception {
+        prefs.edit().putBoolean(FitRocketPointLedger.ROLLOVER_KEY,false).putInt("weekly",37).putInt("activityShare",100).commit();start();
+        Method wallet=MainActivity.class.getDeclaredMethod("availableWeek");wallet.setAccessible(true);String amount=String.format(Locale.GERMAN,"%.1f P",(double)wallet.invoke(activity));
+        FitRocketWeekBubble bubble=root().findViewWithTag("galaxy-week-bubble");assertNotNull(find(bubble,amount));assertFalse(bubble.isFloating());
+        String food=prefs.getString("meals",""),pet=prefs.getString("pet","");capture("galactic-week-bubble.png");
+        View hero=root().findViewWithTag("galaxy-diary-hero"),orbit=root().findViewWithTag("galaxy-balance");assertEquals(hero,bubble.getParent());assertTrue(bubble.getBottom()+8<orbit.getTop());
+        bubble.performClick();idle();assertNotNull(find(root(),"Dein Aktivitätskonto"));assertFalse(bubble.isFloating());assertEquals(food,prefs.getString("meals",""));assertEquals(pet,prefs.getString("pet",""));
+        prefs.edit().putInt("weekly",12).commit();controller.pause().stop().destroy();start();bubble=root().findViewWithTag("galaxy-week-bubble");assertNotNull(find(bubble,String.format(Locale.GERMAN,"%.1f P",(double)wallet.invoke(activity))));
+    }
+    @Test @Config(qualifiers="w360dp-h800dp-xhdpi") public void weeklyBubbleFitsLargeTextAndStopsWhenLeavingTheDiary()throws Exception {
+        android.content.res.Configuration config=new android.content.res.Configuration(RuntimeEnvironment.getApplication().getResources().getConfiguration());config.fontScale=2;
+        RuntimeEnvironment.getApplication().getResources().updateConfiguration(config,RuntimeEnvironment.getApplication().getResources().getDisplayMetrics());
+        prefs.edit().putBoolean("galaxyMotion",true).commit();start();capture("galactic-week-bubble-large-font.png");
+        FitRocketWeekBubble bubble=root().findViewWithTag("galaxy-week-bubble");View hero=root().findViewWithTag("galaxy-diary-hero");assertTrue(bubble.getRight()<=hero.getWidth());
+        TextView caption=(TextView)find(bubble,"Wochenpunkte");assertEquals(1,caption.getLineCount());assertEquals(0,caption.getLayout().getEllipsisCount(0));
+        assertTrue(bubble.getBottom()+8<root().findViewWithTag("galaxy-balance").getTop());
+        controller.pause();assertFalse(bubble.isFloating());assertEquals(0,bubble.getTranslationY(),0);controller.resume();
+        if(android.animation.ValueAnimator.areAnimatorsEnabled())assertTrue(bubble.isFloating());
+        click("Suche");assertFalse(bubble.isFloating());
+    }
     @Test public void recipeCardsKeepIdenticalHeightWithLongNamesAndAnUnreadablePhoto()throws Exception {
         start();JSONObject first=new JSONObject(item("recipes","R002").toString()).put("id","OWNLONG").put("name","Eine sehr lange Hähnchen-Gemüse-Pfanne mit vielen frischen Zutaten").put("imageData","not-an-image");
         prefs.edit().putString("savedAiRecipes",new JSONArray().put(first).toString()).commit();invoke("loadRecipes");invoke("recipeScreen");capture("galactic-refined-recipes.png");
@@ -232,6 +269,21 @@ public class FitRocketGalacticUiTest {
                 canvas.save();canvas.translate(stage*280,(direction*4+frame)*220);scene.draw(canvas,280,220,stage,0,gear,"ball",pose);canvas.restore();
             }
             try(FileOutputStream out=new FileOutputStream(new File(directory,"galactic-refined-walk-"+gear+".png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}
+        }
+    }
+
+    @Test public void dedicatedOutfitsRenderAllSeventyFiveGrowthMoodAndActionFrames()throws Exception {
+        FitRocketPetScene scene=new FitRocketPetScene(RuntimeEnvironment.getApplication());File directory=new File("build/outputs/pet-previews");assertTrue(directory.isDirectory()||directory.mkdirs());
+        for(String gear:new String[]{"dog_ears","rocket_cap","star_crown"}){
+            Bitmap sheet=Bitmap.createBitmap(1400,3300,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(sheet);
+            for(int row=0;row<15;row++)for(int stage=0;stage<5;stage++){
+                FitRocketPetMotion.Pose pose=row<5?FitRocketPetMotion.Pose.IDLE:row<9?FitRocketPetMotion.Pose.WALK:row<11?FitRocketPetMotion.Pose.EAT:row<13?FitRocketPetMotion.Pose.POUNCE:FitRocketPetMotion.Pose.PETTED;
+                int sprite=row<5?0:row<9?row-5:(row-9)%2;
+                FitRocketPetMotion.Action action=row<9?FitRocketPetMotion.Action.ROAM:row<11?FitRocketPetMotion.Action.FEED:row<13?FitRocketPetMotion.Action.PLAY:FitRocketPetMotion.Action.PET;
+                FitRocketPetMotion.Frame frame=new FitRocketPetMotion.Frame(action,pose,sprite,1,.6f,0,0,.84f,0,0,.5f,0);
+                canvas.save();canvas.translate(stage*280,row*220);scene.draw(canvas,280,220,stage,row<5?row:0,gear,"ball",frame);canvas.restore();
+            }
+            try(FileOutputStream out=new FileOutputStream(new File(directory,"galactic-dressed-all-frames-"+gear+".png"))){assertTrue(sheet.compress(Bitmap.CompressFormat.PNG,100,out));}sheet.recycle();
         }
     }
 
