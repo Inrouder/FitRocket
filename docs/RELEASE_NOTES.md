@@ -1,6 +1,6 @@
-# Aktuelle Version: FitRocket v0.18.5
+# Aktuelle Version: FitRocket v0.19.0
 
-Groq als zusätzlicher KI-Anbieter mit Einrichtungsanleitung und optionaler Gemini-Reserve. [Aktuelle Release-Notizen](releases/v0.18.5.md) · [Einrichtung und Grenzen](GROQ.md).
+Galaktik Dark als native Android-Oberfläche mit PNG-Pixelwelt, skalierbaren Icons und weiterhin verfügbarem klassischen Design. [Aktuelle Release-Notizen](releases/v0.19.0.md) · [Design, Daten und Rückweg](GALAKTIK_DARK.md).
 
 Die folgenden Abschnitte dokumentieren das historische Release 0.18.0.
 

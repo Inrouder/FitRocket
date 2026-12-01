@@ -28,7 +28,7 @@ public class FitRocketAndroidFlowTest {
     private SharedPreferences prefs;
     @Before public void prepare(){
         prefs=RuntimeEnvironment.getApplication().getSharedPreferences("fitrocket",Context.MODE_PRIVATE);
-        prefs.edit().clear().putBoolean("updateChecks",false).putBoolean("weekly28MigrationDone",true)
+        prefs.edit().clear().putBoolean("updateChecks",false).putBoolean("galacticDesignV1Applied",true).putBoolean("weekly28MigrationDone",true)
             .putBoolean("immediateActivityCreditMigrationDone",true).putInt("weekly",28).putInt("budget",23)
             .putString("meals","[{\"name\":\"Testmahlzeit\",\"points\":3,\"date\":\""+LocalDate.now().minusDays(1)+"\"}]")
             .putString("appearance","light").commit();

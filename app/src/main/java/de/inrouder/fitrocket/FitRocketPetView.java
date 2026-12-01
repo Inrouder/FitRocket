@@ -22,7 +22,7 @@ public final class FitRocketPetView extends View {
     public void show(int stage,int mood,String head,String toy){this.stage=stage;this.mood=mood;this.head=head;this.toy=toy;invalidate();}
     public void animate(FitRocketPetMotion.Action action){motion.act(action,SystemClock.uptimeMillis());invalidate();}
     public void setRunning(boolean value){foreground=value;syncClock();}
-    private void syncClock(){motion.setRunning(foreground&&isAttachedToWindow()&&getWindowVisibility()==VISIBLE,SystemClock.uptimeMillis());if(motion.isRunning())invalidate();}
+    private void syncClock(){motion.setRunning(foreground&&isAttachedToWindow()&&getWindowVisibility()==VISIBLE&&FitRocketGalaxy.motion(getContext()),SystemClock.uptimeMillis());if(motion.isRunning())invalidate();}
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);scene.draw(canvas,getWidth(),getHeight(),stage,mood,head,toy,motion.frame(SystemClock.uptimeMillis()));
         if(motion.isRunning())postInvalidateDelayed(33);
@@ -48,5 +48,10 @@ public final class FitRocketPetView extends View {
         private final FitRocketPetScene scene;
         public ItemIcon(Context c,int itemIndex){super(c);index=itemIndex;scene=new FitRocketPetScene(c);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
         @Override protected void onDraw(Canvas canvas){scene.drawItem(canvas,index,getWidth(),getHeight());}
+    }
+    public static final class StageIcon extends View {
+        private final int stage;private final FitRocketPetScene scene;
+        public StageIcon(Context c,int stage){super(c);this.stage=stage;scene=new FitRocketPetScene(c);setContentDescription("Stufe "+(stage+1)+": "+FitRocketPet.STAGE_NAMES[stage]);}
+        @Override protected void onDraw(Canvas canvas){scene.drawStage(canvas,stage,getWidth(),getHeight());}
     }
 }

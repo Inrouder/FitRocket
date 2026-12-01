@@ -27,7 +27,7 @@ public class FitRocketGroqFlowTest {
     @Before public void setup(){
         Context app=RuntimeEnvironment.getApplication();
         prefs=app.getSharedPreferences("fitrocket",Context.MODE_PRIVATE);
-        prefs.edit().clear().putBoolean("updateChecks",false).putBoolean("weekly28MigrationDone",true)
+        prefs.edit().clear().putBoolean("updateChecks",false).putBoolean("galacticDesignV1Applied",true).putBoolean("weekly28MigrationDone",true)
             .putBoolean("immediateActivityCreditMigrationDone",true).putString("appearance","light").commit();
         secrets=app.getSharedPreferences("fitrocket_ai_private",Context.MODE_PRIVATE);secrets.edit().clear().commit();
     }

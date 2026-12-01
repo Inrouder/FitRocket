@@ -5,6 +5,12 @@ import org.json.*;
 /** Validate import shape and diary records before existing local data are replaced. */
 public final class FitRocketBackupCheck {
  private FitRocketBackupCheck(){}
+ public static boolean galaxyMotion(JSONObject root){
+  if(!root.has("galaxyMotion"))return true;
+  Object value=root.opt("galaxyMotion");
+  if(!(value instanceof Boolean))throw new IllegalArgumentException("Ungültige Animationseinstellung");
+  return (Boolean)value;
+ }
  private static boolean validPoints(double points){
   return Double.isFinite(points) && points>=0 && points<=3000
     && Math.abs(points*10-Math.rint(points*10))<0.0001;
@@ -35,6 +41,7 @@ public final class FitRocketBackupCheck {
   if(schema<1||schema>7)throw new IllegalArgumentException("Nicht unterstützte Backup-Version: "+schema);
   JSONObject fasting=fasting(root),pet=pet(root);boolean rollover=rolloverEnabled(root);
   fastingReminderEnabled(root);
+  galaxyMotion(root);
   JSONArray meals=root.optJSONArray("meals"),weights=root.optJSONArray("weights");
   if(meals==null||weights==null)throw new IllegalArgumentException("Mahlzeiten oder Gewichte fehlen");
   if(meals.length()>50000||weights.length()>50000)throw new IllegalArgumentException("Zu viele Einträge");

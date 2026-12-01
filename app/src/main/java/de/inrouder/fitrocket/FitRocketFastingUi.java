@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.view.*;
 import android.widget.*;
 import org.json.*;
+import java.util.Locale;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.function.LongConsumer;
@@ -38,18 +39,20 @@ public final class FitRocketFastingUi {
     private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String value,int size){
         TextView t=new TextView(activity);t.setText(value);t.setTextSize(size);t.setTextColor(FitRocketTheme.text(activity));
+        t.setTypeface(FitRocketTheme.font(activity));
         t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;
     }
     private TextView caption(String value){TextView t=text(value,13);t.setTextColor(FitRocketTheme.secondary(activity));return t;}
     private LinearLayout card(){
         LinearLayout c=column();c.setPadding(dp(14),dp(13),dp(14),dp(13));
-        c.setBackground(shape(FitRocketTheme.surface(activity),24));c.setElevation(dp(6));
+        c.setBackground(FitRocketTheme.isGalactic(activity)?FitRocketGalaxy.surface(activity,20):shape(FitRocketTheme.surface(activity),24));c.setElevation(FitRocketTheme.isGalactic(activity)?0:dp(6));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(11));c.setLayoutParams(lp);return c;
     }
     private Button button(String title,Runnable action){
         Button b=new Button(activity);b.setText(title);b.setAllCaps(false);b.setTextSize(14);b.setMinHeight(dp(48));
         b.setTextColor(FitRocketTheme.text(activity));b.setBackground(shape(FitRocketTheme.map(activity,Color.rgb(240,231,255)),14));
         b.setPadding(dp(12),dp(9),dp(12),dp(9));b.setOnClickListener(v->action.run());
+        if(FitRocketTheme.isGalactic(activity))FitRocketGalaxy.styleButton(b,title.equals("Fasten beenden")||title.equals("Fasten starten"));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,dp(6),0,dp(6));b.setLayoutParams(lp);return b;
     }
     private JSONObject state(){
@@ -69,7 +72,8 @@ public final class FitRocketFastingUi {
         return prefix+", "+time.format(DateTimeFormatter.ofPattern("HH:mm"));
     }
     public View compact(Runnable open){
-        LinearLayout c=card();TextView title=text("Intervallfasten",17);title.setTypeface(null,android.graphics.Typeface.BOLD);c.addView(title);
+        if(FitRocketTheme.isGalactic(activity))return galaxyCompact(open);
+        LinearLayout c=card();TextView title=text("Intervallfasten",17);title.setTypeface(FitRocketTheme.font(activity),android.graphics.Typeface.BOLD);c.addView(title);
         try{
             JSONObject state=state(),active=state.optJSONObject("active");
             if(active==null){
@@ -84,30 +88,48 @@ public final class FitRocketFastingUi {
         }catch(Exception e){c.addView(caption(e.getMessage()));}
         return c;
     }
+    private View galaxyCompact(Runnable open){
+        LinearLayout c=card();c.setOrientation(LinearLayout.HORIZONTAL);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(10),dp(5),dp(8),dp(5));
+        TextView icon=text("",14);FitRocketGalaxy.icon(icon,"moon",FitRocketGalaxy.GOLD,22);c.addView(icon,new LinearLayout.LayoutParams(dp(35),-2));
+        LinearLayout copy=column();TextView title=text("Fasten",13),status=caption("");title.setTypeface(FitRocketTheme.font(activity),Typeface.BOLD);status.setTextSize(11);
+        copy.addView(title);copy.addView(status);c.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+        TextView arrow=text("›",25);arrow.setContentDescription("Fasten öffnen");c.addView(arrow,new LinearLayout.LayoutParams(dp(30),dp(45)));
+        c.setOnClickListener(v->open.run());arrow.setOnClickListener(v->open.run());
+        try{JSONObject s=state(),active=s.optJSONObject("active");
+            if(active==null)status.setText(FitRocketFasting.plan(s.optInt("planHours"))+" · Dein Rhythmus. Dein Tempo.");
+            else bind(()->{long remaining=active.optLong("goal")-System.currentTimeMillis();status.setText(FitRocketFasting.plan(s.optInt("planHours"))+
+                (remaining<=0?" · Ziel erreicht":" · noch "+FitRocketFasting.duration(remaining)));});
+        }catch(Exception e){status.setText("Fasten öffnen und Daten prüfen");}
+        return c;
+    }
     public void detail(LinearLayout root,Runnable back){
-        clear();detailRoot=root;detailBack=back;root.removeAllViews();root.addView(button("‹ Zurück zum Tagebuch",back));
+        clear();detailRoot=root;detailBack=back;root.removeAllViews();if(!FitRocketTheme.isGalactic(activity))root.addView(button("‹ Zurück zum Tagebuch",back));
         try{
             JSONObject state=state(),active=state.optJSONObject("active");
-            LinearLayout plan=card();TextView title=text("Dein Fastenplan · "+FitRocketFasting.plan(state.optInt("planHours")),19);
-            title.setTypeface(null,android.graphics.Typeface.BOLD);plan.addView(title);
-            plan.addView(caption(state.optInt("planHours")+" Stunden Fasten · "+(24-state.optInt("planHours"))+" Stunden Essensfenster"));
+            boolean galaxy=FitRocketTheme.isGalactic(activity);
+            LinearLayout plan=card();TextView title=text((galaxy?"Plan: ":"Dein Fastenplan · ")+FitRocketFasting.plan(state.optInt("planHours")),galaxy?15:19);
+            title.setTypeface(FitRocketTheme.font(activity),android.graphics.Typeface.BOLD);plan.addView(title);
+            if(!galaxy)plan.addView(caption(state.optInt("planHours")+" Stunden Fasten · "+(24-state.optInt("planHours"))+" Stunden Essensfenster"));
             if(active!=null&&active.optLong("goal")-active.optLong("start")!=state.optInt("planHours")*FitRocketFasting.HOUR)
                 plan.addView(caption("Angepasstes Ziel · "+FitRocketFasting.duration(active.optLong("goal")-active.optLong("start"))+" nach dem Start"));
-            plan.addView(button("Plan auswählen / ändern",()->plans(root,back)));root.addView(plan);
+            plan.addView(button("Plan auswählen / ändern",()->plans(root,back)));if(!galaxy||active==null)root.addView(plan);
             LinearLayout timer=card();root.addView(timer);
             if(active==null){
                 timer.addView(text("Dein Rhythmus. Dein Tempo.",21));
                 timer.addView(caption("Starte ab jetzt oder trage ein, wann du zuletzt gegessen hast. Beginn und Ziel kannst du später korrigieren."));
                 timer.addView(button("Fasten starten",()->startChoice(root,back)));
             }else{
-                TextView elapsedCaption=caption("Vergangene Zeit");elapsedCaption.setGravity(Gravity.CENTER);timer.addView(elapsedCaption);
-                TextView elapsed=text("",38);elapsed.setGravity(Gravity.CENTER);elapsed.setTypeface(null,android.graphics.Typeface.BOLD);elapsed.setSingleLine(true);
-                elapsed.setAutoSizeTextTypeUniformWithConfiguration(20,38,1,android.util.TypedValue.COMPLEX_UNIT_SP);timer.addView(elapsed);
+                long planned=active.optLong("goal")-active.optLong("start");
+                FitRocketGalaxy.Orbit orbit=galaxy?new FitRocketGalaxy.Orbit(activity,"","Fasten läuft",String.format(Locale.GERMAN,"von %02d:%02d h",planned/FitRocketFasting.HOUR,planned/60000%60),false):null;
+                TextView elapsedCaption=caption("Vergangene Zeit");elapsedCaption.setGravity(Gravity.CENTER);if(!galaxy)timer.addView(elapsedCaption);
+                TextView elapsed=galaxy?orbit.value:text("",38);elapsed.setGravity(Gravity.CENTER);elapsed.setTypeface(FitRocketTheme.font(activity),android.graphics.Typeface.BOLD);elapsed.setSingleLine(true);
+                elapsed.setAutoSizeTextTypeUniformWithConfiguration(20,38,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                if(galaxy){LinearLayout.LayoutParams circle=new LinearLayout.LayoutParams(dp(220),dp(220));circle.gravity=Gravity.CENTER_HORIZONTAL;timer.addView(orbit,circle);Button choose=button("Plan: "+FitRocketFasting.plan(state.optInt("planHours"))+" · Ändern",()->plans(root,back));timer.addView(choose);}else timer.addView(elapsed);
                 TextView status=text("",15);status.setGravity(Gravity.CENTER);status.setTextColor(accent());timer.addView(status);
                 ProgressBar progress=new ProgressBar(activity,null,android.R.attr.progressBarStyleHorizontal);
                 progress.setMax(1000);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent()));
                 progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(FitRocketTheme.divider(activity)));
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(18));p.setMargins(dp(5),dp(18),dp(5),dp(14));timer.addView(progress,p);
+                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(18));p.setMargins(dp(5),dp(18),dp(5),dp(14));if(!galaxy)timer.addView(progress,p);
                 LinearLayout times=new LinearLayout(activity);times.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout begun=column(),goal=column();
                 begun.setPadding(0,0,dp(6),0);goal.setPadding(dp(6),0,0,0);
@@ -124,7 +146,8 @@ public final class FitRocketFastingUi {
                 bind(()->{long now=System.currentTimeMillis(),remaining=active.optLong("goal")-now;
                     elapsed.setText(FitRocketFasting.duration(FitRocketFasting.elapsed(active,now)));
                     status.setText(now<active.optLong("start")?"Gerätezeit liegt vor dem Start · bitte prüfen":remaining<=0?"Ziel erreicht · du entscheidest, wann du beendest":"Noch "+FitRocketFasting.duration(remaining)+" bis zum Ziel");
-                    progress.setProgress((int)(1000*FitRocketFasting.progress(active,now)));});
+                    progress.setProgress((int)(1000*FitRocketFasting.progress(active,now)));
+                    if(orbit!=null){orbit.progress(FitRocketFasting.progress(active,now));orbit.setContentDescription("Fasten läuft seit "+elapsed.getText()+". "+status.getText());}});
             }
             LinearLayout reminder=card();
             Switch enable=new Switch(activity);enable.setText("Benachrichtigung zum Fastenziel");
@@ -171,12 +194,12 @@ public final class FitRocketFastingUi {
         String[] descriptions={"12 Stunden Fasten und 12 Stunden Zeit für deine Mahlzeiten.","14 Stunden Fasten und ein Essensfenster von 10 Stunden.","16 Stunden Fasten und 8 Stunden für deine Mahlzeiten.","17 Stunden Fasten und ein Essensfenster von 7 Stunden.","18 Stunden Fasten und 6 Stunden für deine Mahlzeiten.","20 Stunden Fasten und ein Essensfenster von 4 Stunden."};
         for(int i=0;i<hours.length;i++){
             final int h=hours[i];
-            if(i==0||i==2||i==4){TextView group=text(i==0?"Einstieg":i==2?"Fortgeschritten":"Erfahren",20);group.setTypeface(null,android.graphics.Typeface.BOLD);root.addView(group);}
+            if(i==0||i==2||i==4){TextView group=text(i==0?"Einstieg":i==2?"Fortgeschritten":"Erfahren",20);group.setTypeface(FitRocketTheme.font(activity),android.graphics.Typeface.BOLD);root.addView(group);}
             LinearLayout c=card(),row=new LinearLayout(activity);row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(new PlanRing(h),new LinearLayout.LayoutParams(dp(64),dp(64)));
             LinearLayout labels=column();labels.setPadding(dp(9),0,0,0);
             int selected=state().optInt("planHours",16);
-            TextView title=text(FitRocketFasting.plan(h)+" · "+names[i]+(h==selected?" ✓":""),17);title.setTypeface(null,android.graphics.Typeface.BOLD);labels.addView(title);
+            TextView title=text(FitRocketFasting.plan(h)+" · "+names[i]+(h==selected?" ✓":""),17);title.setTypeface(FitRocketTheme.font(activity),android.graphics.Typeface.BOLD);labels.addView(title);
             labels.addView(caption(descriptions[i]));row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));c.addView(row);
             c.setContentDescription(FitRocketFasting.plan(h)+" "+names[i]);
             c.setOnClickListener(v->run(()->{

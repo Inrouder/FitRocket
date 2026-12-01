@@ -42,8 +42,8 @@ jobs:
       - name: Validate AI response schema
         run: python3 scripts/validate_ai_schema.py
 
-      - name: Android unit tests and build debug APK
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Android unit tests, lint and build debug APK
+        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon --stacktrace
 
       - name: Upload Android UI previews and unit test reports
         if: always()
@@ -54,6 +54,8 @@ jobs:
             app/build/outputs/pet-previews/
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
           if-no-files-found: ignore
           retention-days: 14
 

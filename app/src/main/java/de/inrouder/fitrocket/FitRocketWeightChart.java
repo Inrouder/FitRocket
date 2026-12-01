@@ -29,12 +29,12 @@ public final class FitRocketWeightChart extends View {
         super(context);
         dark=FitRocketTheme.isDark(context);
         density=getResources().getDisplayMetrics().density;
-        lineColor=dark?Color.rgb(144,204,245):Color.rgb(36,54,78);
+        lineColor=FitRocketTheme.isGalactic(context)?Color.rgb(189,139,255):dark?Color.rgb(144,204,245):Color.rgb(36,54,78);
         textColor=dark?Color.rgb(229,234,246):Color.rgb(76,85,98);
         axisColor=dark?Color.rgb(127,139,163):Color.rgb(180,188,197);
         gridColor=dark?Color.rgb(58,68,87):Color.rgb(237,240,245);
         goalColor=dark?Color.rgb(244,192,117):Color.rgb(117,126,138);
-        surfaceColor=dark?Color.rgb(31,35,49):Color.WHITE;
+        surfaceColor=FitRocketTheme.isGalactic(context)?FitRocketGalaxy.PANEL:dark?Color.rgb(31,35,49):Color.WHITE;
         this.goal=goal!=null&&Double.isFinite(goal)&&goal>0?goal:null;
         for(JSONObject entry:weights){
             try{

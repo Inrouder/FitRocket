@@ -1,0 +1,22 @@
+<resources>
+    <style name="Theme.FitRocket.Galactic" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:colorAccent">#33D6D1</item>
+        <item name="android:colorBackground">#090E21</item>
+        <item name="android:windowBackground">#090E21</item>
+        <item name="android:textColorPrimary">#F0EDF8</item>
+        <item name="android:textColorSecondary">#BABEDA</item>
+        <item name="android:statusBarColor">#090E21</item>
+        <item name="android:navigationBarColor">#090E21</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/Theme.FitRocket.Galactic.Dialog</item>
+    </style>
+    <style name="Theme.FitRocket.Galactic.Dialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">@font/nunito</item>
+        <item name="android:colorAccent">#B88CFF</item>
+        <item name="android:colorBackground">#18203A</item>
+        <item name="android:textColorPrimary">#F0EDF8</item>
+        <item name="android:textColorSecondary">#BABEDA</item>
+        <item name="android:windowBackground">@drawable/galaxy_dialog_background</item>
+    </style>
+</resources>
