@@ -25,6 +25,13 @@ public class MainActivity extends Activity {
   private GlassView glass;
   private FitRocketFastingUi fastingUi;
   private FitRocketPetUi petUi;
+  private FitRocketPetView galaxyDiaryPet;
+  private Runnable galaxyBack;
+  private JSONObject galaxyDetail;
+  private LinearLayout galaxyDetailForm;
+  private String galaxyDetailKind="";
+  private boolean galaxyAiAdvanced,galaxyActivityAdvanced;
+  private String galaxyAiDraft="",galaxyAiMode="recipe";
   private android.window.OnBackInvokedCallback fastingBackCallback;
   private TextView summary;
   private int budget=23, weekly=FitRocketWeeklyWallet.DEFAULT_WEEKLY_POINTS;
@@ -36,29 +43,33 @@ public class MainActivity extends Activity {
   private String recipeFilter="Alle",lastFoodQuery="";
   private final int NAVY=Color.rgb(37,46,76), BLUE=Color.rgb(112,117,225), LIGHT=Color.rgb(255,247,242), PEACH=Color.rgb(255,220,204), MINT=Color.rgb(212,242,216), LAV=Color.rgb(240,231,255);
   private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
+  private int galaxyControl(int size){return dp(size*(galactic()?Math.max(1,getResources().getConfiguration().fontScale*.85f):1));}
   private boolean dark(){return FitRocketTheme.isDark(this);}
+  private boolean galactic(){return FitRocketTheme.isGalactic(this);}
   private int ink(){return FitRocketTheme.text(this);}
   private int muted(){return FitRocketTheme.secondary(this);}
   private int surface(){return FitRocketTheme.surface(this);}
   private int tint(int color){return FitRocketTheme.map(this,color);}
   private GradientDrawable shape(int color,int radius){
+    if(galactic())return FitRocketGalaxy.fill(this,new int[]{tint(color),tint(color)},radius,FitRocketGalaxy.LINE);
     GradientDrawable d=new GradientDrawable();
     d.setColor(tint(color));d.setCornerRadius(dp(radius));return d;
   }
   private GradientDrawable gradient(int a,int b,int radius){
+    if(galactic())return FitRocketGalaxy.fill(this,new int[]{Color.rgb(42,51,89),Color.rgb(54,34,91)},radius,FitRocketGalaxy.LINE);
     GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
         new int[]{tint(a),tint(b)});
     d.setCornerRadius(dp(radius));return d;
   }
   private LinearLayout card(int color){
     LinearLayout l=new LinearLayout(this);
-    l.setOrientation(1);l.setPadding(dp(14),dp(13),dp(14),dp(13));
-    l.setBackground(shape(color,24));l.setElevation(dp(6));
+    l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(14),dp(13),dp(14),dp(13));
+    l.setBackground(galactic()?FitRocketGalaxy.surface(this,20):shape(color,24));l.setElevation(galactic()?0:dp(6));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
     lp.setMargins(0,0,0,dp(11));l.setLayoutParams(lp);return l;
   }
   private void heading(String title){
-    TextView t=label(title,18);t.setTypeface(null,1);
+    TextView t=label(title,18);t.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     t.setPadding(dp(2),dp(13),dp(2),dp(8));page.addView(t);
   }
   private TextView chip(String s,int color){
@@ -66,20 +77,21 @@ public class MainActivity extends Activity {
     t.setPadding(dp(10),dp(7),dp(10),dp(7));return t;
   }
   private void action(LinearLayout parent,String name,Runnable fn){
-    TextView item=label(name+"  ›",14);
-    item.setMinHeight(dp(43));item.setGravity(Gravity.CENTER_VERTICAL);
+    TextView item=label((galactic()?FitRocketGalaxy.plain(name):name)+"  ›",14);
+    item.setMinHeight(galaxyControl(43));item.setGravity(Gravity.CENTER_VERTICAL);
     item.setPadding(dp(12),dp(12),dp(9),dp(12));
     item.setBackground(shape(dark()?Color.rgb(35,39,51):Color.rgb(248,247,249),12));
     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
     lp.setMargins(0,dp(3),0,dp(3));parent.addView(item,lp);
     item.setOnClickListener(v->fn.run());
+    if(galactic()){FitRocketGalaxy.icon(item,FitRocketGalaxy.actionIcon(name),FitRocketGalaxy.INK,19);FitRocketGalaxy.spring(item);}
   }
   private void settingsRow(LinearLayout parent,String title,String subtitle,Runnable callback){
-    LinearLayout row=new LinearLayout(this);row.setOrientation(0);
+    LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
     row.setGravity(Gravity.CENTER_VERTICAL);
     row.setPadding(dp(3),dp(9),dp(3),dp(9));
-    LinearLayout texts=new LinearLayout(this);texts.setOrientation(1);
-    TextView name=label(title,15);name.setTypeface(null,1);
+    LinearLayout texts=new LinearLayout(this);texts.setOrientation(LinearLayout.VERTICAL);
+    TextView name=label(title,15);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     name.setPadding(dp(4),dp(2),dp(4),dp(2));texts.addView(name);
     if(subtitle!=null && !subtitle.isEmpty()){
       TextView hint=label(subtitle,12);hint.setTextColor(muted());
@@ -87,32 +99,39 @@ public class MainActivity extends Activity {
     }
     row.addView(texts,new LinearLayout.LayoutParams(0,-2,1));
     TextView arrow=label("›",24);arrow.setTextColor(muted());row.addView(arrow);
+    if(galactic()){FitRocketGalaxy.icon(name,FitRocketGalaxy.actionIcon(title),FitRocketGalaxy.INK,20);row.setMinimumHeight(dp(53));}
     parent.addView(row);row.setOnClickListener(v->callback.run());
   }
 
   private String mealBookingDate(){return FitRocketDiary.bookingDate(bookingDate,diaryDate);}
   private String today(){return LocalDate.now().toString();}
   private String pretty(String date){try{return LocalDate.parse(date).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));}catch(Exception e){return date;}}
-  private TextView label(String text,int sp){TextView t=new TextView(this);t.setText(text);t.setTextSize(sp);t.setTextColor(ink());t.setPadding(dp(6),dp(5),dp(6),dp(5));return t;}
+  private TextView label(String text,int sp){TextView t=new TextView(this);t.setText(text);t.setTextSize(sp);t.setTextColor(ink());t.setTypeface(FitRocketTheme.font(this));t.setPadding(dp(6),dp(5),dp(6),dp(5));return t;}
   private Button button(String text){
     Button b=new Button(this);b.setText(text);b.setTextSize(13);b.setAllCaps(false);
-    b.setTextColor(ink());b.setMinHeight(dp(46));b.setElevation(0);
+    b.setTextColor(ink());b.setMinHeight(galaxyControl(46));b.setElevation(0);
     b.setPadding(dp(8),dp(7),dp(8),dp(7));
     b.setBackground(shape(dark()?Color.rgb(71,54,59):Color.rgb(250,230,221),13));
+    if(galactic()){
+      String plain=FitRocketGalaxy.plain(text);b.setText(text);
+      FitRocketGalaxy.styleButton(b,plain.toLowerCase(Locale.GERMAN).matches(".*(eintragen|speichern|beenden|starten|buchen|erstellen|hinzufügen).*"));
+    }
     return b;
   }
   private EditText edit(String hint,String value,int input){
     EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);e.setInputType(input);
     e.setTextColor(ink());e.setHintTextColor(muted());
     e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(FitRocketTheme.accent(this)));
+    if(galactic()){e.setTypeface(FitRocketTheme.font(this));e.setBackground(FitRocketGalaxy.surface(this,17));e.setPadding(dp(13),dp(11),dp(13),dp(11));e.setBackgroundTintList(null);}
     if(value!=null)e.setText(value);return e;
   }
   private void msg(String text){Toast.makeText(this,text,Toast.LENGTH_LONG).show();}
   @Override public void onCreate(Bundle saved){
     super.onCreate(saved);
     prefs=getSharedPreferences("fitrocket",MODE_PRIVATE);
+    FitRocketTheme.installGalactic(this);
     fastingUi=new FitRocketFastingUi(this,prefs);
-    setTheme(dark()?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
+    setTheme(galactic()?R.style.Theme_FitRocket_Galactic:dark()?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
     getWindow().setStatusBarColor(FitRocketTheme.background(this));
     getWindow().setNavigationBarColor(FitRocketTheme.background(this));
     getWindow().getDecorView().setSystemUiVisibility(dark()?0:
@@ -147,10 +166,21 @@ public class MainActivity extends Activity {
       pendingRecipeImageId=saved.getString("fitrocketPendingRecipePhoto");
       recipeFilter=saved.getString("fitrocketRecipeFilter","Alle");
       lastFoodQuery=saved.getString("fitrocketFoodQuery","");
+      galaxyAiDraft=saved.getString("galaxyAiDraft","");galaxyAiMode=saved.getString("galaxyAiMode","recipe");
+      galaxyAiAdvanced=saved.getBoolean("galaxyAiAdvanced",false);galaxyActivityAdvanced=saved.getBoolean("galaxyActivityAdvanced",false);
       String previous=saved.getString("fitrocketScreen","Tagebuch");
       if(getIntent().getBooleanExtra(FitRocketFastingReminder.OPEN_FASTING,false)){
         getIntent().removeExtra(FitRocketFastingReminder.OPEN_FASTING);fastingScreen();
       }
+      else if(galactic()&&saved.containsKey("galaxyDetail")){
+        try{JSONObject detail=new JSONObject(saved.getString("galaxyDetail"));
+          if("recipe".equals(saved.getString("galaxyDetailKind")))recipeDialog(detail);else foodDialog(detail);
+          restoreGalaxyForm(saved);
+        }catch(Exception e){searchScreen();}
+      }
+      else if("KI-Assistent".equals(previous))aiHub();
+      else if("Daten & Sicherung".equals(previous))galaxyDataPage();
+      else if("Einstellungen".equals(previous))galaxySettingsPage();
       else if("Pet".equals(previous))petScreen();
       else if("Profil".equals(previous))profilePage();
       else if("Fortschritt".equals(previous))progressPage();
@@ -178,7 +208,23 @@ public class MainActivity extends Activity {
     out.putString("fitrocketPendingRecipePhoto",pendingRecipeImageId);
     out.putString("fitrocketRecipeFilter",recipeFilter);
     out.putString("fitrocketFoodQuery",lastFoodQuery);
+    out.putString("galaxyAiDraft",galaxyAiDraft);out.putString("galaxyAiMode",galaxyAiMode);
+    out.putBoolean("galaxyAiAdvanced",galaxyAiAdvanced);out.putBoolean("galaxyActivityAdvanced",galaxyActivityAdvanced);
+    if(galaxyDetail!=null&&galaxyDetailForm!=null){
+      out.putString("galaxyDetail",galaxyDetail.toString());out.putString("galaxyDetailKind",galaxyDetailKind);
+      ArrayList<View> fields=new ArrayList<>();galaxyFields(galaxyDetailForm,fields);
+      for(int i=0;i<fields.size();i++){View v=fields.get(i);if(v instanceof Spinner)out.putInt("galaxyForm"+i,((Spinner)v).getSelectedItemPosition());else out.putString("galaxyForm"+i,((EditText)v).getText().toString());}
+    }
     super.onSaveInstanceState(out);
+  }
+  private void galaxyFields(View view,List<View> into){
+    if(view instanceof EditText||view instanceof Spinner){into.add(view);return;}
+    if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)galaxyFields(((ViewGroup)view).getChildAt(i),into);
+  }
+  private void restoreGalaxyForm(Bundle state){
+    if(galaxyDetailForm==null)return;ArrayList<View> fields=new ArrayList<>();galaxyFields(galaxyDetailForm,fields);
+    for(int i=0;i<fields.size();i++)if(fields.get(i) instanceof Spinner&&state.containsKey("galaxyForm"+i)){((Spinner)fields.get(i)).setTag(state.getInt("galaxyForm"+i));((Spinner)fields.get(i)).setSelection(state.getInt("galaxyForm"+i));}
+    galaxyDetailForm.post(()->{for(int i=0;i<fields.size();i++)if(fields.get(i) instanceof EditText&&state.containsKey("galaxyForm"+i))((EditText)fields.get(i)).setText(state.getString("galaxyForm"+i));});
   }
   private void readArray(String key,ArrayList<JSONObject> into){into.clear();try{JSONArray arr=new JSONArray(prefs.getString(key,"[]"));for(int i=0;i<arr.length();i++)into.add(arr.getJSONObject(i));}catch(Exception ignored){}}
   private void persist(String key,ArrayList<JSONObject> items){JSONArray a=new JSONArray();for(JSONObject x:items)a.put(x);prefs.edit().putString(key,a.toString()).apply();if("meals".equals(key))FitRocketWidget.refresh(this);}
@@ -310,7 +356,7 @@ public class MainActivity extends Activity {
     });
   }
   private void editBarcodeProduct(FitRocketProductLookup.Product data){
-    LinearLayout content=new LinearLayout(this);content.setPadding(dp(20),dp(8),dp(20),dp(8));content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setPadding(dp(20),dp(8),dp(20),dp(8));content.setOrientation(LinearLayout.VERTICAL);
     content.addView(label("Produktdaten je 100 g / 100 ml",16));
     EditText name=edit("Produktname",data.name,1);
     content.addView(name);
@@ -345,6 +391,9 @@ public class MainActivity extends Activity {
     dialog.show();
   }
   private void shell(String heading){
+    if(galaxyDiaryPet!=null){galaxyDiaryPet.setRunning(false);galaxyDiaryPet=null;}
+    galaxyBack=null;
+    if(galactic()){galaxyShell(heading);return;}
     if(fastingUi!=null)fastingUi.clear();
     if(petUi!=null){petUi.clear();petUi=null;}
     currentScreen=heading;
@@ -357,7 +406,7 @@ public class MainActivity extends Activity {
       }
     }
     lastRenderedDate=today();
-    LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);
+    LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);
     GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
       dark()?new int[]{Color.rgb(22,31,58),Color.rgb(44,43,70),Color.rgb(55,51,74)}:
              new int[]{Color.rgb(209,226,251),Color.rgb(245,232,230),Color.rgb(227,235,250)});
@@ -383,12 +432,12 @@ public class MainActivity extends Activity {
     setContentView(frame);
     ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);
     scroll.setVerticalScrollBarEnabled(false);
-    page=new LinearLayout(this);page.setOrientation(1);
+    page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
     page.setPadding(dp(17),dp(12),dp(17),dp(26));
     scroll.addView(page);frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
     TextView title=label("Tagebuch".equals(heading)?"":heading,23);
-    title.setTypeface(null,1);
+    title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     if(!"Tagebuch".equals(heading)){title.setPadding(dp(3),dp(9),dp(3),dp(13));page.addView(title);}
 
     LinearLayout nav=new LinearLayout(this);nav.setOrientation(LinearLayout.VERTICAL);
@@ -414,7 +463,7 @@ public class MainActivity extends Activity {
       TextView name=label(names[i],compact?11:10);name.setGravity(Gravity.CENTER);name.setIncludeFontPadding(false);
       name.setSingleLine(false);name.setMaxLines(2);name.setPadding(dp(1),dp(2),dp(1),dp(2));
       name.setTextColor(dark()?FitRocketTheme.text(this):colors[i]);tab.addView(name,new LinearLayout.LayoutParams(-1,-2));
-      if(i==active){name.setTypeface(null,android.graphics.Typeface.BOLD);tab.setBackground(shape(dark()?Color.rgb(75,58,85):Color.rgb(255,232,214),18));}
+      if(i==active){name.setTypeface(FitRocketTheme.font(this),android.graphics.Typeface.BOLD);tab.setBackground(shape(dark()?Color.rgb(75,58,85):Color.rgb(255,232,214),18));}
       navRow.addView(tab,new LinearLayout.LayoutParams(0,-2,1));tab.setContentDescription(names[i]);
       tab.setOnClickListener(v->{
         bookingDate=null;bookingGroup=null;bookingReturn=null;
@@ -440,6 +489,87 @@ public class MainActivity extends Activity {
     }
   }
   private double used(String date){return FitRocketPointLedger.used(meals,date);}
+
+  private void galaxyShell(String heading){
+    if(!"KI-Assistent".equals(heading)&&!"KI-Vorschau".equals(heading))galaxyAiAdvanced=false;
+    if(!"Aktivität".equals(heading))galaxyActivityAdvanced=false;
+    if(fastingUi!=null)fastingUi.clear();
+    if(petUi!=null){petUi.clear();petUi=null;}
+    galaxyDetail=null;galaxyDetailForm=null;galaxyDetailKind="";
+    currentScreen=heading;lastRenderedDate=today();
+    if(Build.VERSION.SDK_INT>=33){
+      if(fastingBackCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(fastingBackCallback);
+      fastingBackCallback=null;
+      if(!"Tagebuch".equals(heading)){
+        fastingBackCallback=()->onBackPressed();
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,fastingBackCallback);
+      }
+    }
+    LinearLayout frame=new LinearLayout(this);frame.setOrientation(LinearLayout.VERTICAL);frame.setBackground(new FitRocketGalaxy.Backdrop(this));
+    if(Build.VERSION.SDK_INT>=30)frame.setOnApplyWindowInsetsListener((view,insets)->{
+      android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.statusBars()|WindowInsets.Type.displayCutout());
+      view.setPadding(bars.left,bars.top,bars.right,0);return insets;
+    });else frame.setFitsSystemWindows(true);
+    setContentView(frame);
+    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);
+    page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(dp(13),dp(10),dp(13),dp(18));scroll.addView(page);
+    frame.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(1),0,dp(1),dp(10));
+    boolean diary="Tagebuch".equals(heading);
+    if(!diary){
+      TextView back=label("",16);back.setCompoundDrawables(FitRocketGalaxy.icon(this,"back",ink(),21),null,null,null);
+      back.setGravity(Gravity.CENTER);back.setContentDescription("Zurück");header.addView(back,new LinearLayout.LayoutParams(dp(39),galaxyControl(46)));
+      galaxyBack=()->{
+        if("Intervallfasten".equals(currentScreen)&&fastingUi.handleBack())return;
+        if("Gewicht".equals(currentScreen)||"Aktivität".equals(currentScreen)||"Statistiken".equals(currentScreen)||"Trinken".equals(currentScreen))progressPage();
+        else if("Daten & Sicherung".equals(currentScreen)||"Einstellungen".equals(currentScreen))profilePage();
+        else history();
+      };
+      back.setOnClickListener(v->galaxyBack.run());
+    }
+    LinearLayout titles=new LinearLayout(this);titles.setOrientation(LinearLayout.VERTICAL);
+    if(diary){
+      TextView date=label(diaryDate.equals(LocalDate.now())?"Heute · "+diaryDate.format(DateTimeFormatter.ofPattern("EEE, d. MMMM",Locale.GERMAN)):
+        diaryDate.format(DateTimeFormatter.ofPattern("EEE, d. MMMM yyyy",Locale.GERMAN)),11);
+      date.setTextColor(muted());titles.addView(date);
+    }
+    String title=diary?"Schön, dass du da bist!":"Lebensmittel".equals(heading)?"Suche":"Aktivität".equals(heading)?"Bewegung":
+      "Profil".equals(heading)?"Profil & Optionen":heading;
+    TextView titleView=label(title,diary?20:22);titleView.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);titles.addView(titleView);
+    header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+    if(diary||"Profil".equals(heading)){
+      TextView profile=label("",16);profile.setGravity(Gravity.CENTER);profile.setCompoundDrawables(FitRocketGalaxy.icon(this,diary?"heart":"settings",diary?Color.rgb(224,150,246):ink(),21),null,null,null);
+      profile.setContentDescription("Profil öffnen");header.addView(profile,new LinearLayout.LayoutParams(dp(39),galaxyControl(45)));profile.setOnClickListener(v->profilePage());
+    }
+    page.addView(header);
+    LinearLayout dock=new LinearLayout(this);dock.setOrientation(LinearLayout.VERTICAL);dock.setPadding(dp(5),dp(3),dp(5),dp(5));
+    LinearLayout nav=new LinearLayout(this);nav.setOrientation(LinearLayout.VERTICAL);nav.setPadding(dp(3),dp(3),dp(3),dp(3));nav.setBackground(FitRocketGalaxy.surface(this,21));
+    dock.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+    int cols=FitRocketNavigation.galacticColumns(getResources().getConfiguration().screenWidthDp,getResources().getConfiguration().fontScale);
+    int selected=FitRocketNavigation.selectedTab(heading);
+    String[] names={"Tagebuch","Suche","Kochbuch","Fortschritt","Pet","Profil"};
+    String[] icons={"home","search","cookbook","progress","pet","profile"};
+    LinearLayout row=null;
+    for(int i=0;i<names.length;i++){
+      if(i%cols==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER);nav.addView(row,new LinearLayout.LayoutParams(-1,-2));}
+      final int index=i;
+      LinearLayout tab=new LinearLayout(this);tab.setOrientation(LinearLayout.VERTICAL);tab.setGravity(Gravity.CENTER);tab.setMinimumHeight(dp(cols==6?57:55));tab.setPadding(dp(1),dp(4),dp(1),dp(4));
+      TextView symbol=label("",12);symbol.setPadding(0,0,0,0);symbol.setGravity(Gravity.CENTER);symbol.setCompoundDrawables(null,FitRocketGalaxy.icon(this,icons[i],ink(),20),null,null);
+      tab.addView(symbol,new LinearLayout.LayoutParams(-2,dp(24)));
+      TextView name=label(names[i],11);name.setGravity(Gravity.CENTER);name.setPadding(0,0,0,0);name.setMaxLines(2);name.setIncludeFontPadding(false);
+      name.setTextColor(i==selected?ink():muted());tab.addView(name,new LinearLayout.LayoutParams(-1,-2));
+      if(i==selected){tab.setBackground(FitRocketGalaxy.selected(this,13));name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);}
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(dp(1),0,dp(1),0);row.addView(tab,lp);
+      tab.setContentDescription(names[i]);tab.setFocusable(true);FitRocketGalaxy.spring(tab);
+      tab.setOnClickListener(v->{bookingDate=null;bookingGroup=null;bookingReturn=null;
+        switch(index){case 0:history();break;case 1:searchScreen();break;case 2:recipeScreen();break;case 3:progressPage();break;case 4:petScreen();break;default:profilePage();}
+      });
+    }
+    frame.addView(dock,new LinearLayout.LayoutParams(-1,-2));
+    if(Build.VERSION.SDK_INT>=30){dock.setOnApplyWindowInsetsListener((view,insets)->{
+      android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.navigationBars());view.setPadding(dp(5)+bars.left,dp(3),dp(5)+bars.right,dp(5)+bars.bottom);return insets;
+    });frame.requestApplyInsets();dock.requestApplyInsets();}
+  }
   private String pt(double points){return FitRocketPointLedger.display(points);}
   private double pts(JSONObject meal){return FitRocketPointLedger.value(meal);}
   private boolean showHints(){return prefs.getBoolean("showHints",false);}
@@ -463,7 +593,7 @@ public class MainActivity extends Activity {
   }
   private int waterGoal(){return prefs.getInt("waterGoal",1500);}
   private void waterGoalDialog(LinearLayout target,String day){
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(10),dp(20),dp(8));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(10),dp(20),dp(8));
     content.addView(label("Dein frei wählbares Trinkziel pro Tag (ml)",14));
     EditText amount=edit("Tagesziel (ml)",String.valueOf(waterGoal()),2);content.addView(amount);
     new AlertDialog.Builder(this).setTitle("Trinkziel einstellen").setView(content)
@@ -483,10 +613,11 @@ public class MainActivity extends Activity {
     return block;
   }
   private void paintWaterCard(LinearLayout target,String day){
+    if(galactic()){paintGalaxyWater(target,day);return;}
     target.removeAllViews();
     int current=waterMl(day),goal=waterGoal();
-    LinearLayout titleRow=new LinearLayout(this);titleRow.setOrientation(0);titleRow.setGravity(Gravity.CENTER_VERTICAL);
-    TextView title=label("💧 Wasser-Challenge",18);title.setTypeface(null,1);
+    LinearLayout titleRow=new LinearLayout(this);titleRow.setOrientation(LinearLayout.HORIZONTAL);titleRow.setGravity(Gravity.CENTER_VERTICAL);
+    TextView title=label("💧 Wasser-Challenge",18);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     titleRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
     TextView amount=chip(String.format(Locale.GERMAN,"%.2f / %.2f L",current/1000.0,goal/1000.0),Color.rgb(220,242,255));
     titleRow.addView(amount);target.addView(titleRow);
@@ -498,7 +629,7 @@ public class MainActivity extends Activity {
       final int index=i;
       FitRocketWaterGlass cup=new FitRocketWaterGlass(this,(index+1)*250<=current);
       android.widget.GridLayout.LayoutParams p=new android.widget.GridLayout.LayoutParams();
-      p.width=dp(43);p.height=dp(80);p.setMargins(dp(1),dp(1),dp(1),dp(1));
+      p.width=galaxyControl(43);p.height=dp(80);p.setMargins(dp(1),dp(1),dp(1),dp(1));
       grid.addView(cup,p);
       cup.setOnClickListener(v->{
         int currentValue=waterMl(day);
@@ -507,10 +638,10 @@ public class MainActivity extends Activity {
       });
     }
     target.addView(grid);
-    LinearLayout controls=new LinearLayout(this);controls.setOrientation(0);
+    LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.HORIZONTAL);
     Button less=button("− 250 ml"),more=button("＋ 250 ml");
-    controls.addView(less,new LinearLayout.LayoutParams(0,dp(46),1));
-    controls.addView(more,new LinearLayout.LayoutParams(0,dp(46),1));
+    controls.addView(less,new LinearLayout.LayoutParams(0,galaxyControl(46),1));
+    controls.addView(more,new LinearLayout.LayoutParams(0,galaxyControl(46),1));
     less.setOnClickListener(v->{setWaterMl(day,Math.max(0,waterMl(day)-250));paintWaterCard(target,day);});
     more.setOnClickListener(v->{setWaterMl(day,Math.min(10000,waterMl(day)+250));paintWaterCard(target,day);});
     target.addView(controls);
@@ -543,14 +674,16 @@ public class MainActivity extends Activity {
     for(int i=0;i<names.length;i++){
       final String group=names[i];
       LinearLayout section=card(Color.WHITE);
-      LinearLayout header=new LinearLayout(this);header.setOrientation(0);header.setGravity(Gravity.CENTER_VERTICAL);
+      if(galactic()){section.setBackground(null);section.setElevation(0);section.setPadding(0,dp(2),0,dp(2));section.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));}
+      LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);
       int count=0;double points=0;
       for(JSONObject m:meals){
         if(date.equals(m.optString("date"))&&group.equals(mealGroup(m))){
           count++;points+=pts(m);
         }
       }
-      TextView name=label(icons[i]+" "+group,17);name.setTypeface(null,1);
+      TextView name=label(galactic()?group:icons[i]+" "+group,galactic()?14:17);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
+      if(galactic())FitRocketGalaxy.icon(name,new String[]{"sun","food","moon","food","water"}[i],FitRocketGalaxy.GOLD,20);
       header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
       header.addView(chip(pt(points)+" P",count==0?Color.rgb(244,245,250):MINT));
       TextView plus=chip("＋",Color.rgb(255,232,217));plus.setTextSize(18);
@@ -558,7 +691,7 @@ public class MainActivity extends Activity {
       header.addView(plus,addP);
       plus.setOnClickListener(v->beginGroupBooking(group,date));
       section.addView(header);
-      if(count==0)section.addView(label("Noch nichts eingetragen · Tippe auf ＋",13));
+      if(count==0){if(!galactic())section.addView(label("Noch nichts eingetragen · Tippe auf ＋",13));}
       else{
         for(JSONObject m:meals){
           if(date.equals(m.optString("date"))&&group.equals(mealGroup(m)))
@@ -569,7 +702,7 @@ public class MainActivity extends Activity {
     }
   }
   private void mealRow(JSONObject m,LinearLayout target){
-    LinearLayout item=new LinearLayout(this);item.setOrientation(0);item.setGravity(Gravity.CENTER_VERTICAL);
+    LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.HORIZONTAL);item.setGravity(Gravity.CENTER_VERTICAL);
     item.setPadding(dp(9),dp(8),dp(5),dp(8));item.setBackground(shape(Color.rgb(250,250,254),13));
     LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.setMargins(0,dp(5),0,0);
     TextView name=label(m.optString("name"),14);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -602,7 +735,7 @@ public class MainActivity extends Activity {
   private void moveMealDialog(JSONObject meal){
     final String[] groups={"Frühstück","Mittagessen","Abendessen","Snack","Getränke"};
     final LocalDate[] destination={LocalDate.parse(meal.optString("date"))};
-    LinearLayout form=new LinearLayout(this);form.setOrientation(1);
+    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
     form.setPadding(dp(18),dp(8),dp(18),dp(8));
     form.addView(label("Zieldatum",14));
     Button date=button(pretty(destination[0].toString()));form.addView(date);
@@ -683,7 +816,7 @@ public class MainActivity extends Activity {
   private void showAiMealDetails(JSONObject meal){
     JSONArray parts=meal.optJSONArray("aiIngredients");
     if(parts==null){msg("Keine Zutatenliste für diesen Eintrag.");return;}
-    LinearLayout box=new LinearLayout(this);box.setOrientation(1);
+    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
     box.setPadding(dp(20),dp(8),dp(20),dp(8));
     box.addView(label(meal.optString("name")+" · "+pt(pts(meal))+" P",18));
     box.addView(label("KI-Schätzung · Zutaten und Nährwerte können ungenau sein.",13));
@@ -737,10 +870,11 @@ public class MainActivity extends Activity {
   }
   /** Search home: separate text lookup, barcode actions and AI tools into readable cards. */
   private void searchScreen(){
+    if(galactic()){galaxySearchScreen();return;}
     shell("Lebensmittel");
     page.addView(label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",13));
     LinearLayout searchCard=card(Color.WHITE);
-    TextView title=label("🔎 Lebensmittel finden",19);title.setTypeface(null,1);
+    TextView title=label("🔎 Lebensmittel finden",19);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     searchCard.addView(title);
     searchCard.addView(label("Suche nach Namen, Kategorien oder bekannten Zutaten.",13));
     EditText search=edit("Lebensmittel suchen …",lastFoodQuery,1);
@@ -760,10 +894,10 @@ public class MainActivity extends Activity {
     page.addView(searchCard);
 
     LinearLayout barcodeCard=card(dark()?Color.rgb(32,38,54):Color.rgb(242,248,255));
-    TextView barcodeTitle=label("▥ Barcode & Produktnummer",17);barcodeTitle.setTypeface(null,1);
+    TextView barcodeTitle=label("▥ Barcode & Produktnummer",17);barcodeTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     barcodeCard.addView(barcodeTitle);
     barcodeCard.addView(label("Verpackung scannen oder den Barcode von Hand eingeben.",12));
-    LinearLayout barcodeActions=new LinearLayout(this);barcodeActions.setOrientation(1);
+    LinearLayout barcodeActions=new LinearLayout(this);barcodeActions.setOrientation(LinearLayout.VERTICAL);
     Button scanner=button("▥  Barcode scannen");
     Button manualCode=button("123  Nummer eingeben");
     scanner.setBackground(shape(dark()?Color.rgb(70,58,72):Color.rgb(255,230,214),20));
@@ -777,7 +911,7 @@ public class MainActivity extends Activity {
     barcodeCard.addView(barcodeActions);page.addView(barcodeCard);
 
     LinearLayout aiCard=card(dark()?Color.rgb(38,34,58):Color.rgb(248,241,255));
-    TextView aiTitle=label("✨ KI-Küchenhelfer",17);aiTitle.setTypeface(null,1);
+    TextView aiTitle=label("✨ KI-Küchenhelfer",17);aiTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     aiCard.addView(aiTitle);
     aiCard.addView(label("Beschreibe ein ganzes Gericht oder ergänze ein einzelnes Lebensmittel.",12));
     if(bookingGroup!=null){
@@ -788,11 +922,11 @@ public class MainActivity extends Activity {
     page.addView(aiCard);
 
     LinearLayout resultsHeading=card(dark()?Color.rgb(32,38,54):Color.rgb(246,249,255));
-    TextView resultTitle=label("🥗 Deine Lebensmittelauswahl",18);resultTitle.setTypeface(null,1);
+    TextView resultTitle=label("🥗 Deine Lebensmittelauswahl",18);resultTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     resultsHeading.addView(resultTitle);
     resultsHeading.addView(label("Passende Lebensmittel erscheinen hier während der Suche.",12));
     page.addView(resultsHeading);
-    LinearLayout results=new LinearLayout(this);results.setOrientation(1);page.addView(results);
+    LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);page.addView(results);
     Runnable filter=()->{results.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT).trim();
       if(q.length()<2){LinearLayout hint=card(Color.WHITE);hint.addView(label("Tippe oben mindestens zwei Buchstaben ein, um Lebensmittel zu finden.",15));results.addView(hint);return;}
       int count=0;
@@ -804,7 +938,7 @@ public class MainActivity extends Activity {
         count++;
         LinearLayout item=card(Color.WHITE);
         LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.HORIZONTAL);top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name=label(f.optString("name"),16);name.setTypeface(null,1);top.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        TextView name=label(f.optString("name"),16);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);top.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         String text=FitRocketFoodDisplay.pointsLabel(f);
         top.addView(chip(text, f.optInt("points")==0&&!f.isNull("points")?MINT:Color.rgb(255,227,208)));
         item.addView(top);item.addView(label(f.optString("category")+" · "+FitRocketFoodDisplay.referencePortion(f),12));
@@ -822,6 +956,65 @@ public class MainActivity extends Activity {
     };
     search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){lastFoodQuery=s.toString();filter.run();}public void afterTextChanged(Editable s){}});
     filter.run();
+  }
+
+  private void galaxySearchScreen(){
+    shell("Lebensmittel");
+    LinearLayout field=new LinearLayout(this);field.setGravity(Gravity.CENTER_VERTICAL);
+    EditText query=edit("Lebensmittel suchen …",lastFoodQuery,1);query.setTextSize(15);FitRocketGalaxy.icon(query,"search",muted(),19);
+    field.addView(query,new LinearLayout.LayoutParams(0,galaxyControl(48),1));Button scan=button("▥");scan.setCompoundDrawables(FitRocketGalaxy.icon(this,"scan",ink(),21),null,null,null);scan.setText("");scan.setContentDescription("Barcode scannen");field.addView(scan,new LinearLayout.LayoutParams(galaxyControl(47),galaxyControl(48)));scan.setOnClickListener(v->scanBarcode());page.addView(field);
+    LinearLayout filters=new LinearLayout(this);filters.setGravity(Gravity.CENTER);filters.setPadding(0,dp(8),0,dp(8));
+    String[] choices={"ZeroPoints","Alle","Favoriten"};Button[] choicesView=new Button[3];int[] selected={1};
+    LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
+    final Runnable[] refresh=new Runnable[1];
+    for(int i=0;i<choices.length;i++){
+      final int index=i;Button filter=button(choices[i]);filter.setTextSize(12);filter.setBackground(i==selected[0]?FitRocketGalaxy.selected(this,17):FitRocketGalaxy.surface(this,17));
+      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(44),1);p.setMargins(dp(2),0,dp(2),0);filters.addView(filter,p);choicesView[i]=filter;
+      filter.setOnClickListener(v->{selected[0]=index;for(int j=0;j<3;j++)choicesView[j].setBackground(j==index?FitRocketGalaxy.selected(this,17):FitRocketGalaxy.surface(this,17));refresh[0].run();});
+    }page.addView(filters);
+    LinearLayout barcode=card(LAV);barcode.setPadding(dp(13),dp(8),dp(13),dp(8));
+    TextView title=label("Barcode scannen",17);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"scan",ink(),31);barcode.addView(title);
+    TextView subtitle=label("Lebensmittel schnell eintragen",12);subtitle.setTextColor(muted());barcode.addView(subtitle);
+    barcode.setOnClickListener(v->scanBarcode());page.addView(barcode);
+    LinearLayout controls=new LinearLayout(this);Button manualCode=button("Nummer eingeben"),extra=button("Weitere Erfassung");manualCode.setTextSize(12);extra.setTextSize(12);
+    controls.addView(manualCode,new LinearLayout.LayoutParams(0,dp(44),1));controls.addView(extra,new LinearLayout.LayoutParams(0,dp(44),1));
+    manualCode.setOnClickListener(v->barcodeManualDialog());extra.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Lebensmittel erfassen")
+      .setItems(new String[]{"Spontanes Lebensmittel · eigene Punkte","Ganzes Gericht mit KI berechnen","Lebensmittel mit KI hinzufügen","Lebensmittel aus Nährwerten","Offline-Texterfassung"},(d,w)->{
+        switch(w){case 0:quickMealDialog();break;case 1:aiCompose("meal");break;case 2:aiCompose("food");break;case 3:aiManualFood();break;default:textHelper();}
+      }).setNegativeButton("Abbrechen",null).show());page.addView(controls);
+    heading("Suchergebnisse");page.addView(results);
+    refresh[0]=()->{
+      results.removeAllViews();String q=query.getText().toString().toLowerCase(Locale.GERMAN).trim();
+      if(q.length()==1){results.addView(label("Mindestens zwei Buchstaben eingeben.",13));return;}
+      Set<String> favoriteIds=new HashSet<>();JSONArray favorites=favoriteItems();for(int k=0;k<favorites.length();k++){
+        JSONObject favorite=favorites.optJSONObject(k);if(favorite!=null)favoriteIds.add(favorite.optString("foodId"));
+      }
+      ArrayList<JSONObject> source=new ArrayList<>(foods);String[] featured={"FRZERO001","ZP007","FRZERO002"};
+      source.sort((a,b)->{int ai=9,bi=9;for(int k=0;k<featured.length;k++){if(featured[k].equals(a.optString("id")))ai=k;if(featured[k].equals(b.optString("id")))bi=k;}return Integer.compare(ai,bi);});
+      int shown=0;Set<String> names=new HashSet<>();
+      for(JSONObject food:source){
+        JSONObject f=FitRocketZeroPoints.apply(food);
+        if(selected[0]==0&&!"basic".equals(f.optString("status")))continue;
+        if(selected[0]==2&&!favoriteIds.contains(f.optString("id")))continue;
+        String haystack=(f.optString("name")+" "+f.optString("alias")+" "+f.optString("category")).toLowerCase(Locale.GERMAN);
+        if(!q.isEmpty()&&!haystack.contains(q))continue;
+        if(!names.add(FitRocketAiRules.normalize(f.optString("name"))))continue;
+        LinearLayout row=card(Color.WHITE);row.setPadding(dp(9),dp(7),dp(9),dp(7));row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
+        int tile=FitRocketGalaxy.photoTile(f.optString("name"));
+        if(tile>=0){FitRocketGalaxy.Photo photo=new FitRocketGalaxy.Photo(this,tile);photo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(photo,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(48)));}
+        else {TextView icon=label("",14);FitRocketGalaxy.icon(icon,"food",FitRocketGalaxy.GOLD,25);row.addView(icon,new LinearLayout.LayoutParams(dp(42),galaxyControl(45)));}
+        LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);TextView name=label(f.optString("name"),14);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);copy.addView(name);
+        TextView meta=label("basic".equals(f.optString("status"))?"ZeroPoints":FitRocketFoodDisplay.referencePortion(f),11);meta.setTextColor("basic".equals(f.optString("status"))?FitRocketGalaxy.CYAN:muted());copy.addView(meta);
+        row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));TextView badge=chip(FitRocketFoodDisplay.pointsLabel(f),"basic".equals(f.optString("status"))?MINT:LAV);badge.setTextSize(11);row.addView(badge);
+        row.setOnClickListener(v->foodDialog(food));results.addView(row);
+        if(isPersonalFood(food)){attachSwipeDelete(row,()->confirmDeletePersonalFood(food));row.setContentDescription(f.optString("name")+". Antippen zum Erfassen. Nach links wischen zum Löschen.");}
+        shown++;if(shown>=(q.isEmpty()?8:70))break;
+      }
+      if(shown==0){results.addView(label(selected[0]==2?"Noch keine passenden Favoriten. Speichere eine gebuchte Mahlzeit als Favorit.":"Keine Treffer. Du kannst dein Lebensmittel selbst ergänzen.",14));}
+      TextView date=label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",11);date.setTextColor(muted());results.addView(date);
+    };
+    query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){lastFoodQuery=s.toString();refresh[0].run();}public void afterTextChanged(Editable s){}});
+    refresh[0].run();
   }
   private double num(String s) { return Double.parseDouble(s.trim().replace(',','.')); }
   // FitRocket-only nutritional scoring, independent of any third-party brand.
@@ -895,7 +1088,7 @@ public class MainActivity extends Activity {
    */
   private void nutritionDialog(JSONObject f) {
     String unit=FitRocketFoodDisplay.unit(f);
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(20),dp(8),dp(20),dp(8));
     content.addView(label(f.optString("name"),18));
     hint(content,"Berechnung anhand der hinterlegten Nährwerte je 100 "+unit+".");
@@ -905,7 +1098,7 @@ public class MainActivity extends Activity {
     content.addView(label("Eingabeart",13));content.addView(mode);
     EditText qty=edit("Menge","1",8194);
     content.addView(qty);
-    TextView preview=label("Punkte",19);preview.setTypeface(null,1);
+    TextView preview=label("Punkte",19);preview.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     content.addView(preview);
     Spinner group=groupSpinner();content.addView(group);
     Runnable refresh=()->{
@@ -920,7 +1113,7 @@ public class MainActivity extends Activity {
     };
     mode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
       public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){
-        qty.setText(position==1?"100":"1");refresh.run();
+        Object previous=mode.getTag();mode.setTag(position);if(previous!=null&&!previous.equals(position))qty.setText(position==1?"100":"1");refresh.run();
       }
       public void onNothingSelected(android.widget.AdapterView<?> p){}
     });
@@ -929,7 +1122,7 @@ public class MainActivity extends Activity {
     AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Lebensmittel eintragen")
       .setView(content).setNegativeButton("Abbrechen",null)
       .setPositiveButton("Eintragen",null).create();
-    dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(btn->{
+    View.OnClickListener bookNutrition=btn->{
       try{
         double amount=FitRocketFavoriteMath.positive(num(qty.getText().toString()));
         double grams=mode.getSelectedItemPosition()==1?amount:amount*100;
@@ -947,8 +1140,13 @@ public class MainActivity extends Activity {
         }
         dialog.dismiss();afterMealAdded();
       }catch(Exception e){msg("Bitte gültige Mengen eingeben.");}
-    }));
-    dialog.show();
+    };
+    dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(bookNutrition));
+    if(galactic()){
+      galaxyFoodForm(f,content,bookNutrition);
+      mode.setSelection(1);qty.setText("100");
+      galaxyAmounts(content,mode,qty,refresh,unit);
+    }else dialog.show();
   }
 
   /**
@@ -959,7 +1157,7 @@ public class MainActivity extends Activity {
   private void foodDialog(JSONObject original){
     JSONObject f=FitRocketZeroPoints.apply(original);
     if("nutrition".equals(f.optString("status"))){nutritionDialog(f);return;}
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(20),dp(8),dp(20),dp(8));
     content.addView(label(f.optString("name"),18));
     final String unit=FitRocketFoodDisplay.unit(f);
@@ -982,11 +1180,11 @@ public class MainActivity extends Activity {
     }
     EditText portionWeight=edit("Gewicht einer Portion",
         Double.isFinite(reference)?pt(reference):"",8194);
-    LinearLayout missingWeight=new LinearLayout(this);missingWeight.setOrientation(1);
+    LinearLayout missingWeight=new LinearLayout(this);missingWeight.setOrientation(LinearLayout.VERTICAL);
     missingWeight.addView(label("Wie viel "+unit+" wiegt eine Referenzportion?",13));
     missingWeight.addView(portionWeight);
     content.addView(missingWeight);
-    TextView preview=label("Punkte",19);preview.setTypeface(null,1);
+    TextView preview=label("Punkte",19);preview.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     content.addView(preview);
     Spinner group=groupSpinner();content.addView(group);
     Runnable refresh=()->{
@@ -1007,7 +1205,7 @@ public class MainActivity extends Activity {
     };
     mode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
       public void onItemSelected(android.widget.AdapterView<?> parent,View v,int position,long id){
-        amount.setText(position==1&&Double.isFinite(reference)?pt(reference):"1");
+        Object previous=mode.getTag();mode.setTag(position);if(previous!=null&&!previous.equals(position))amount.setText(position==1&&Double.isFinite(reference)?pt(reference):"1");
         refresh.run();
       }
       public void onNothingSelected(android.widget.AdapterView<?> p){}
@@ -1020,7 +1218,7 @@ public class MainActivity extends Activity {
     AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Portion wählen")
       .setView(scroll).setNegativeButton("Abbrechen",null)
       .setPositiveButton("Buchen",null).create();
-    dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(btn->{
+    View.OnClickListener bookFood=btn->{
       try{
         boolean exact=mode.getSelectedItemPosition()==1;
         double quantity=FitRocketFavoriteMath.positive(num(amount.getText().toString()));
@@ -1049,8 +1247,13 @@ public class MainActivity extends Activity {
         }
         dialog.dismiss();afterMealAdded();
       }catch(Exception ex){msg("Bitte Portion, Referenzmenge und Punkte prüfen.");}
-    }));
-    dialog.show();
+    };
+    dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(bookFood));
+    if(galactic()){
+      galaxyFoodForm(f,content,bookFood);
+      mode.setSelection(1);amount.setText("100");
+      galaxyAmounts(content,mode,amount,refresh,unit);
+    }else dialog.show();
   }
   private Spinner groupSpinner(){
     Spinner s=new Spinner(this);
@@ -1062,11 +1265,41 @@ public class MainActivity extends Activity {
     }
     return s;
   }
+  private void galaxyFoodForm(JSONObject food,LinearLayout content,View.OnClickListener save){
+    if(content.getParent() instanceof ViewGroup)((ViewGroup)content.getParent()).removeView(content);
+    shell("Lebensmittel-Details");galaxyBack=()->searchScreen();galaxyDetail=food;galaxyDetailForm=content;galaxyDetailKind="food";
+    content.setPadding(0,0,0,dp(9));
+    if(content.getChildCount()>0&&content.getChildAt(0) instanceof TextView)((TextView)content.getChildAt(0)).setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
+    int tile=FitRocketGalaxy.photoTile(food.optString("name"));
+    if(tile>=0){FitRocketGalaxy.Photo photo=new FitRocketGalaxy.Photo(this,tile);photo.setContentDescription("Illustration: "+food.optString("name"));content.addView(photo,0,new LinearLayout.LayoutParams(-1,dp(187)));}
+    if("basic".equals(food.optString("status"))){TextView zero=chip("ZeroPoints · 0 Punkte",MINT);FitRocketGalaxy.icon(zero,"check",FitRocketGalaxy.CYAN,18);content.addView(zero,Math.min(tile>=0?2:1,content.getChildCount()));}
+    page.addView(content);
+    Button confirm=button("Eintragen");FitRocketGalaxy.styleButton(confirm,true);FitRocketGalaxy.icon(confirm,"check",ink(),20);page.addView(confirm,new LinearLayout.LayoutParams(-1,galaxyControl(49)));confirm.setOnClickListener(save);
+    action(page,"Zurück zur Suche",()->searchScreen());
+  }
+  private LinearLayout galaxyStepper(EditText amount,double min,double max,double increment){
+    if(amount.getParent() instanceof ViewGroup)((ViewGroup)amount.getParent()).removeView(amount);
+    LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);Button minus=button("−"),plus=button("+");
+    minus.setContentDescription("Menge verringern");plus.setContentDescription("Menge erhöhen");
+    row.addView(minus,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(48)));amount.setGravity(Gravity.CENTER);row.addView(amount,new LinearLayout.LayoutParams(0,-2,1));row.addView(plus,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(48)));
+    for(int i=0;i<2;i++){final int sign=i==0?-1:1;(i==0?minus:plus).setOnClickListener(v->{try{double value=Double.parseDouble(amount.getText().toString().replace(',','.'));value=Math.max(min,Math.min(max,value+sign*increment));amount.setText(value==Math.rint(value)?String.valueOf((int)value):String.valueOf(value));}catch(Exception e){msg("Bitte zuerst eine gültige Menge eingeben.");}});}
+    return row;
+  }
+  private void galaxyAmounts(LinearLayout content,Spinner mode,EditText amount,Runnable refresh,String unit){
+    LinearLayout presets=new LinearLayout(this);presets.setGravity(Gravity.CENTER);presets.setPadding(0,dp(6),0,dp(6));
+    for(int value:new int[]{50,100,150,250}){
+      Button preset=button(value+" "+unit);preset.setTextSize(12);preset.setPadding(dp(3),dp(5),dp(3),dp(5));
+      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,galaxyControl(43),1);p.setMargins(dp(2),0,dp(2),0);presets.addView(preset,p);
+      preset.setOnClickListener(v->{mode.setSelection(1);amount.post(()->{amount.setText(String.valueOf(value));refresh.run();});});
+    }
+    content.addView(presets,content.indexOfChild(amount)+1);
+    int index=content.indexOfChild(amount);LinearLayout stepper=galaxyStepper(amount,.1,100000,1);content.addView(stepper,index);
+  }
   private void addMeal(String name,double points,String foodId,String quality,String group){try{JSONObject x=new JSONObject();x.put("name",name);x.put("points",FitRocketDiary.points(findFoodById(foodId),points));x.put("foodId",foodId);x.put("quality",quality);x.put("group",group);x.put("date",mealBookingDate());meals.add(x);persist("meals",meals);}catch(Exception e){msg("Speichern fehlgeschlagen.");}}
   /** Fast one-off diary entry: no catalog write, no changes to actual ZeroPoints foods. */
   private void quickMealDialog(){
     LinearLayout form=new LinearLayout(this);
-    form.setOrientation(1);form.setPadding(dp(18),dp(8),dp(18),dp(8));
+    form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(18),dp(8),dp(18),dp(8));
     form.addView(label("Eintragen für "+pretty(mealBookingDate()),14));
     form.addView(label("Gericht oder Lebensmittel",14));
     EditText name=edit("z. B. Lasagne vom Restaurant","",1);
@@ -1119,10 +1352,11 @@ public class MainActivity extends Activity {
     dialog.show();
   }
 
-  private void manual(){LinearLayout l=new LinearLayout(this);l.setPadding(22,4,22,4);l.setOrientation(1);EditText name=edit("Lebensmittel / Gericht","",1),points=edit("Punkte (manuell, z. B. 0,5)",null,8194);l.addView(name);l.addView(points);Spinner g=groupSpinner();l.addView(g);AlertDialog d=new AlertDialog.Builder(this).setTitle("Manuell erfassen").setView(l).setNegativeButton("Abbrechen",null).setPositiveButton("Eintragen",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{try{String n=name.getText().toString().trim();double p=FitRocketPointLedger.validPoints(num(points.getText().toString()));if(n.length()<2)throw new Exception();addMeal(n,p,"","Manuell",g.getSelectedItem().toString());d.dismiss();afterMealAdded();}catch(Exception ex){msg("Bitte Name und gültige Punkte angeben.");}}));d.show();}
+  private void manual(){LinearLayout l=new LinearLayout(this);l.setPadding(22,4,22,4);l.setOrientation(LinearLayout.VERTICAL);EditText name=edit("Lebensmittel / Gericht","",1),points=edit("Punkte (manuell, z. B. 0,5)",null,8194);l.addView(name);l.addView(points);Spinner g=groupSpinner();l.addView(g);AlertDialog d=new AlertDialog.Builder(this).setTitle("Manuell erfassen").setView(l).setNegativeButton("Abbrechen",null).setPositiveButton("Eintragen",null).create();d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{try{String n=name.getText().toString().trim();double p=FitRocketPointLedger.validPoints(num(points.getText().toString()));if(n.length()<2)throw new Exception();addMeal(n,p,"","Manuell",g.getSelectedItem().toString());d.dismiss();afterMealAdded();}catch(Exception ex){msg("Bitte Name und gültige Punkte angeben.");}}));d.show();}
   private void textHelper(){EditText input=new EditText(this);input.setMinLines(3);input.setHint("Beispiel: Ich hatte eine Banane und einen Apfel");new AlertDialog.Builder(this).setTitle("Offline-Texterfassung (keine KI)").setMessage("Erkennt eindeutige Lebensmittelnamen aus deiner Datenbank. Mengen und Zutaten müssen vor dem Eintragen geprüft werden.").setView(input).setPositiveButton("Analysieren",(d,w)->interpret(input.getText().toString())).setNegativeButton("Abbrechen",null).show();}
   private void interpret(String source){String q=source.toLowerCase(Locale.ROOT);ArrayList<JSONObject> matches=new ArrayList<>();for(JSONObject f:foods){String name=f.optString("name").toLowerCase(Locale.ROOT);if(name.length()>=5&&q.contains(name))matches.add(f);}if(matches.size()!=1){new AlertDialog.Builder(this).setTitle("Bitte Lebensmittel auswählen").setMessage(matches.isEmpty()?"Keine eindeutige Übereinstimmung gefunden. Bitte suche das Lebensmittel manuell.":"Mehrere Lebensmittel erkannt. Bitte erfasse die Zutaten einzeln über die Suche.").setPositiveButton("Zur Suche",(d,w)->searchScreen()).show();return;}foodDialog(matches.get(0));}
   private void history(){
+    if(galactic()){galaxyHistory();return;}
     bookingDate=null;bookingGroup=null;bookingReturn=null;
     shell("Tagebuch");
     final String date=diaryDate.toString();
@@ -1131,15 +1365,15 @@ public class MainActivity extends Activity {
     // replace the now-removed separate "Heute" page.
     LinearLayout dayPicker=card(Color.WHITE);
     LinearLayout dayBar=new LinearLayout(this);
-    dayBar.setOrientation(0);
+    dayBar.setOrientation(LinearLayout.HORIZONTAL);
     dayBar.setGravity(Gravity.CENTER_VERTICAL);
     Button prev=button("‹"),next=button("›");
     TextView center=label(diaryDate.equals(LocalDate.now())
       ?"Heute · "+pretty(date):pretty(date),17);
-    center.setTypeface(null,1);center.setGravity(Gravity.CENTER);
-    dayBar.addView(prev,new LinearLayout.LayoutParams(dp(48),dp(47)));
-    dayBar.addView(center,new LinearLayout.LayoutParams(0,dp(47),1));
-    dayBar.addView(next,new LinearLayout.LayoutParams(dp(48),dp(47)));
+    center.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);center.setGravity(Gravity.CENTER);
+    dayBar.addView(prev,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(47)));
+    dayBar.addView(center,new LinearLayout.LayoutParams(0,galaxyControl(47),1));
+    dayBar.addView(next,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(47)));
     prev.setOnClickListener(v->{diaryDate=diaryDate.minusDays(1);history();});
     next.setEnabled(diaryDate.isBefore(LocalDate.now()));
     next.setOnClickListener(v->{
@@ -1164,7 +1398,7 @@ public class MainActivity extends Activity {
 
     LinearLayout balance=card(Color.WHITE);
     TextView balanceTitle=label("Deine Punkte",17);
-    balanceTitle.setTypeface(null,1);balance.addView(balanceTitle);
+    balanceTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);balance.addView(balanceTitle);
     glass=new GlassView(date);
     balance.addView(glass,new LinearLayout.LayoutParams(-1,dp(156)));
 
@@ -1177,7 +1411,7 @@ public class MainActivity extends Activity {
       isToday?pt(availableWeek())+" P Woche":budget+" P Ziel"
     };
     int[] colors={Color.rgb(255,241,229),MINT,LAV};
-    LinearLayout chips=new LinearLayout(this);chips.setOrientation(0);
+    LinearLayout chips=new LinearLayout(this);chips.setOrientation(LinearLayout.HORIZONTAL);
     for(int i=0;i<labels.length;i++){
       TextView value=chip(labels[i],colors[i]);
       value.setGravity(Gravity.CENTER);
@@ -1196,12 +1430,12 @@ public class MainActivity extends Activity {
     if(isToday)page.addView(fastingUi.compact(()->fastingScreen()));
 
     LinearLayout shortcuts=card(Color.WHITE);
-    TextView quick=label("Schnell hinzufügen",15);quick.setTypeface(null,1);
+    TextView quick=label("Schnell hinzufügen",15);quick.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     shortcuts.addView(quick);
-    LinearLayout row=new LinearLayout(this);row.setOrientation(0);
+    LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
     Button food=button("⌕ Lebensmittel"),saved=button("★ Favoriten");
-    row.addView(food,new LinearLayout.LayoutParams(0,dp(46),1));
-    row.addView(saved,new LinearLayout.LayoutParams(0,dp(46),1));
+    row.addView(food,new LinearLayout.LayoutParams(0,galaxyControl(46),1));
+    row.addView(saved,new LinearLayout.LayoutParams(0,galaxyControl(46),1));
     food.setOnClickListener(v->searchScreen());
     saved.setOnClickListener(v->favoritesScreen());
     shortcuts.addView(row);
@@ -1212,6 +1446,49 @@ public class MainActivity extends Activity {
     dayMealGroups(page,date);
     page.addView(waterCard(date));
   }
+
+  private void galaxyHistory(){
+    bookingDate=null;bookingGroup=null;bookingReturn=null;shell("Tagebuch");glass=null;
+    String date=diaryDate.toString();boolean today=diaryDate.equals(LocalDate.now());double consumed=used(date);
+    FrameLayout hero=new FrameLayout(this);hero.setTag("galaxy-diary-hero");
+    JSONObject state;try{state=new JSONObject(prefs.getString(FitRocketPet.KEY,"{}"));}catch(Exception e){state=new JSONObject();}
+    int stage=0,mood=0;String head="none",toy="ball";
+    if(state.length()>0){try{stage=FitRocketPet.stage(state);mood=FitRocketPet.mood(state,LocalDate.now());head=state.optString("equippedHead","none");toy=state.optString("equippedToy","ball");}catch(Exception ignored){}}
+    galaxyDiaryPet=new FitRocketPetView(this);galaxyDiaryPet.show(stage,mood,head,toy);
+    galaxyDiaryPet.setBackground(FitRocketGalaxy.surface(this,20));galaxyDiaryPet.setClipToOutline(true);
+    galaxyDiaryPet.setContentDescription("Dein Pixel-Pet öffnen");galaxyDiaryPet.setOnClickListener(v->petScreen());
+    hero.addView(galaxyDiaryPet,new FrameLayout.LayoutParams(-1,dp(155)));
+    FitRocketGalaxy.Orbit orbit=new FitRocketGalaxy.Orbit(this,String.format(Locale.GERMAN,"%.1f",Math.max(0,budget-consumed)),"Punkte übrig","",true);
+    orbit.setTag("galaxy-balance");orbit.progress(budget==0?0:consumed/budget);orbit.setOnClickListener(v->activityPage());
+    FrameLayout.LayoutParams op=new FrameLayout.LayoutParams(dp(Math.min(getResources().getConfiguration().screenWidthDp-40,190*Math.max(1,getResources().getConfiguration().fontScale*.85f))),galaxyControl(82),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);hero.addView(orbit,op);
+    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,dp(140)+galaxyControl(82));hp.setMargins(0,0,0,dp(7));page.addView(hero,hp);
+    LinearLayout dateRow=new LinearLayout(this);dateRow.setGravity(Gravity.CENTER_VERTICAL);
+    Button prev=button("‹"),next=button("›");prev.setContentDescription("Vorheriger Tag");next.setContentDescription("Nächster Tag");
+    prev.setOnClickListener(v->{diaryDate=diaryDate.minusDays(1);history();});next.setEnabled(diaryDate.isBefore(LocalDate.now()));
+    next.setOnClickListener(v->{if(diaryDate.isBefore(LocalDate.now())){diaryDate=diaryDate.plusDays(1);history();}});
+    TextView selected=label((today?"Heute":pretty(date))+" · "+pt(consumed)+" / "+budget+" P",11);selected.setGravity(Gravity.CENTER);
+    selected.setTextColor(muted());selected.setOnClickListener(v->{android.app.DatePickerDialog picker=new android.app.DatePickerDialog(this,(view,y,m,d)->{diaryDate=LocalDate.of(y,m+1,d);history();},diaryDate.getYear(),diaryDate.getMonthValue()-1,diaryDate.getDayOfMonth());picker.getDatePicker().setMaxDate(System.currentTimeMillis());picker.show();});
+    dateRow.addView(prev,new LinearLayout.LayoutParams(dp(39),dp(42)));dateRow.addView(selected,new LinearLayout.LayoutParams(0,-2,1));dateRow.addView(next,new LinearLayout.LayoutParams(dp(39),dp(42)));
+    page.addView(dateRow);if(!today){TextView back=label("Zurück zu heute ›",12);page.addView(back);back.setOnClickListener(v->{diaryDate=LocalDate.now();history();});}
+    page.addView(waterCard(date));if(today)page.addView(fastingUi.compact(()->fastingScreen()));
+    TextView heading=label("Mahlzeiten heute",16);heading.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);page.addView(heading);
+    LinearLayout mealCard=card(Color.WHITE);dayMealGroups(mealCard,date);page.addView(mealCard);
+    Button add=button("Etwas Leckeres eintragen");FitRocketGalaxy.icon(add,"plus",ink(),18);FitRocketGalaxy.styleButton(add,true);page.addView(add,new LinearLayout.LayoutParams(-1,galaxyControl(47)));add.setOnClickListener(v->searchScreen());
+    LinearLayout shortcuts=card(Color.WHITE);action(shortcuts,"★ Favoriten",()->favoritesScreen());action(shortcuts,"✏️ Spontanes Lebensmittel · Punkte selbst eingeben",()->quickMealDialog());
+    action(shortcuts,"Wochenkonto · "+pt(availableWeek())+" P",()->activityPage());page.addView(shortcuts);
+  }
+
+  private void paintGalaxyWater(LinearLayout target,String day){
+    target.removeAllViews();target.setPadding(dp(9),dp(5),dp(9),dp(5));
+    int amount=waterMl(day),goal=waterGoal();LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+    TextView value=label("Wasser\n"+String.format(Locale.GERMAN,"%.2f / %.2f l",amount/1000.0,goal/1000.0),12);
+    FitRocketGalaxy.icon(value,"water",FitRocketGalaxy.CYAN,22);value.setContentDescription("Trinkziel anpassen");value.setOnClickListener(v->waterGoalDialog(target,day));row.addView(value,new LinearLayout.LayoutParams(0,-2,1));
+    Button less=button("−"),more=button("+");less.setContentDescription("250 Milliliter Wasser entfernen");more.setContentDescription("250 Milliliter Wasser hinzufügen");
+    row.addView(less,new LinearLayout.LayoutParams(dp(39),galaxyControl(43)));row.addView(more,new LinearLayout.LayoutParams(dp(39),galaxyControl(43)));
+    less.setOnClickListener(v->{setWaterMl(day,Math.max(0,waterMl(day)-250));paintWaterCard(target,day);});
+    more.setOnClickListener(v->{setWaterMl(day,Math.min(10000,waterMl(day)+250));paintWaterCard(target,day);});target.addView(row);
+    target.addView(new FitRocketGalaxy.WaterDrops(this,amount,goal,next->{setWaterMl(day,next);paintWaterCard(target,day);}),new LinearLayout.LayoutParams(-1,dp(33)));
+  }
   private void petScreen(){
     shell("Pet");LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);page.addView(content);
     petUi=new FitRocketPetUi(this,prefs,content,budget,meals);petUi.render();
@@ -1219,7 +1496,7 @@ public class MainActivity extends Activity {
 
   private void fastingScreen(){
     shell("Intervallfasten");
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);page.addView(content);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);page.addView(content);
     fastingUi.detail(content,()->history());
   }
 
@@ -1259,9 +1536,10 @@ public class MainActivity extends Activity {
   }
 
   private void aiHub(){
+    if(galactic()&&!galaxyAiAdvanced){galaxyAiHub();return;}
     shell("KI-Assistent");
     LinearLayout intro=card(Color.rgb(247,241,255));
-    TextView title=label("✨ Dein FitRocket-Küchenassistent",21);title.setTypeface(null,1);intro.addView(title);
+    TextView title=label("✨ Dein FitRocket-Küchenassistent",21);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);intro.addView(title);
     intro.addView(label("Du beschreibst, was du möchtest oder gegessen hast. "
         +"Die KI schätzt Zutaten und Mengen – FitRocket berechnet danach die Punkte selbst.",14));
     intro.addView(label("Vor dem Speichern kannst du alle Zutaten und Nährwerte überprüfen.",13));
@@ -1330,10 +1608,40 @@ public class MainActivity extends Activity {
     action(connection,selectedAiProviderName()+"-Schlüssel einrichten / entfernen",()->aiKeyDialog());
     action(connection,"Ohne KI: Lebensmittel aus Nährwerten",()->aiManualFood());
     page.addView(connection);
+    if(galactic())galaxyBack=()->{galaxyAiAdvanced=false;aiHub();};
+  }
+
+  private void galaxyAiHub(){
+    shell("KI-Assistent");
+    LinearLayout welcome=card(LAV);TextView title=label("Was darf ich für dich zaubern? ♡",19);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"sparkles",FitRocketGalaxy.GOLD,24);LinearLayout greeting=new LinearLayout(this);greeting.setGravity(Gravity.CENTER_VERTICAL);greeting.addView(title,new LinearLayout.LayoutParams(0,-2,1));greeting.addView(new FitRocketPetView.StageIcon(this,2),new LinearLayout.LayoutParams(dp(76),dp(76)));welcome.addView(greeting);
+    welcome.addView(label("Du beschreibst dein Essen. FitRocket berechnet die Punkte.",12));page.addView(welcome);
+    EditText prompt=new EditText(this);prompt.setText(galaxyAiDraft);prompt.setHint("Beschreibe deine Wunsch-Mahlzeit …\nz. B. ein schnelles Mittagessen mit Gemüse.");prompt.setMinLines(4);prompt.setMaxLines(7);
+    prompt.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+    prompt.setTypeface(FitRocketTheme.font(this));prompt.setTextSize(15);prompt.setTextColor(ink());prompt.setHintTextColor(muted());prompt.setBackground(FitRocketGalaxy.surface(this,18));prompt.setPadding(dp(13),dp(13),dp(13),dp(13));
+    prompt.addTextChangedListener(valueWatcher(()->galaxyAiDraft=prompt.getText().toString()));page.addView(prompt,new LinearLayout.LayoutParams(-1,-2));
+    heading("Aufgabe wählen");LinearLayout tasks=new LinearLayout(this);String[] modes={"recipe","meal","food"};String[] labels={"Rezept\nvorschlagen","Mahlzeit\neinschätzen","Lebensmittel\neinschätzen"};String[] icons={"cookbook","food","food"};Button[] taskButtons=new Button[3];
+    for(int i=0;i<3;i++){final int index=i;Button b=button(labels[i]);b.setTextSize(12);b.setPadding(dp(2),dp(5),dp(2),dp(5));b.setCompoundDrawables(null,FitRocketGalaxy.icon(this,icons[i],ink(),24),null,null);b.setCompoundDrawablePadding(dp(4));
+      b.setBackground(galaxyAiMode.equals(modes[i])?FitRocketGalaxy.selected(this,17):FitRocketGalaxy.surface(this,17));
+      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,galaxyControl(82),1);p.setMargins(dp(2),0,dp(2),0);tasks.addView(b,p);taskButtons[i]=b;
+      b.setOnClickListener(v->{galaxyAiMode=modes[index];for(int j=0;j<3;j++)taskButtons[j].setBackground(galaxyAiMode.equals(modes[j])?FitRocketGalaxy.selected(this,17):FitRocketGalaxy.surface(this,17));});
+    }page.addView(tasks);
+    heading("KI-Anbieter");LinearLayout providers=new LinearLayout(this);String[] ids={FitRocketAiSecrets.GROQ,FitRocketAiSecrets.GEMINI,FitRocketAiSecrets.OPENAI};String[] names={"Groq","Gemini","OpenAI"};
+    for(int i=0;i<3;i++){final String id=ids[i];Button b=button(names[i]);b.setTextSize(13);b.setBackground(id.equals(selectedAiProvider())?FitRocketGalaxy.selected(this,18):FitRocketGalaxy.surface(this,18));
+      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,galaxyControl(46),1);p.setMargins(dp(2),0,dp(2),0);providers.addView(b,p);b.setOnClickListener(v->{prefs.edit().putString("aiProvider",id).apply();aiHub();});
+    }page.addView(providers);
+    TextView key=label(FitRocketAiSecrets.configured(this,selectedAiProvider())?"API-Schlüssel    ••••••••••••":"API-Schlüssel einrichten",14);key.setBackground(FitRocketGalaxy.surface(this,16));key.setPadding(dp(13),dp(13),dp(13),dp(13));
+    key.setContentDescription(selectedAiProviderName()+"-Schlüssel einrichten / entfernen");key.setCompoundDrawables(null,null,FitRocketGalaxy.icon(this,"edit",muted(),19),null);key.setOnClickListener(v->aiKeyDialog());
+    LinearLayout.LayoutParams keyp=new LinearLayout.LayoutParams(-1,-2);keyp.setMargins(0,dp(10),0,dp(7));page.addView(key,keyp);
+    TextView cost=label(FitRocketAiSecrets.OPENAI.equals(selectedAiProvider())?"OpenAI-API-Nutzung ist kostenpflichtig.":"Kostenlos nur innerhalb der verfügbaren API-Limits. Bezahlte Kontotarife können Kosten verursachen.",11);cost.setTextColor(muted());page.addView(cost);
+    if(FitRocketAiSecrets.GEMINI.equals(selectedAiProvider())&&prefs.getBoolean(FitRocketAiFallback.KEY,false))page.addView(label("Groq-Reserve aktiviert: Bei Gemini-Serverfehlern wird dieselbe Anfrage an Groq gesendet.",12));
+    Button submit=button("Antwort erstellen");FitRocketGalaxy.styleButton(submit,true);FitRocketGalaxy.icon(submit,"sparkles",ink(),20);page.addView(submit,new LinearLayout.LayoutParams(-1,galaxyControl(50)));submit.setOnClickListener(v->aiSubmit(galaxyAiMode,prompt.getText().toString()));
+    page.addView(label("Du prüfst alle Zutaten, Mengen und Nährwerte vor dem Speichern.",12));
+    action(page,"Einrichtung, Modelle & weitere KI-Optionen",()->{galaxyAiAdvanced=true;aiHub();});
+    action(page,"Vorlieben bearbeiten",()->aiPreferencesDialog());action(page,"Lebensmittel ohne KI aus Nährwerten erstellen",()->aiManualFood());
   }
 
   private void aiPreferencesDialog(){
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(18),dp(10),dp(18),dp(10));
     content.addView(label("Was magst du, was nicht, und wie soll FitRocket Rezepte planen?",14));
     EditText e=new EditText(this);
@@ -1369,7 +1677,7 @@ public class MainActivity extends Activity {
     String providerName=FitRocketAiSecrets.name(provider);
     boolean gemini=FitRocketAiSecrets.GEMINI.equals(provider);
     boolean groq=FitRocketAiSecrets.GROQ.equals(provider);
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(18),dp(10),dp(18),dp(10));
     content.addView(label("Dein "+providerName+"-API-Schlüssel",17));
     if(gemini){
@@ -1442,6 +1750,7 @@ public class MainActivity extends Activity {
   }
 
   private void aiCompose(String mode){
+    if(galactic()){galaxyAiMode=mode;galaxyAiAdvanced=false;galaxyAiHub();return;}
     String title="recipe".equals(mode)?"Rezeptidee erstellen":
       "meal".equals(mode)?"Ganzes Gericht beschreiben":"Lebensmittel einschätzen";
     shell("KI-Assistent");
@@ -1563,7 +1872,7 @@ public class MainActivity extends Activity {
       }else useCatalog=null;
       container.addView(label("Schätzungssicherheit: "+source.optString("confidence","niedrig")+
           " · "+source.optString("note",""),12));
-      LinearLayout nutrition=new LinearLayout(MainActivity.this);nutrition.setOrientation(1);
+      LinearLayout nutrition=new LinearLayout(MainActivity.this);nutrition.setOrientation(LinearLayout.VERTICAL);
       nutrition.addView(label("Angaben pro 100 g / 100 ml (bitte prüfen)",14));
       kcal=edit("Kalorien",source.optDouble("kcal_100g",0)<0?"":String.format(Locale.GERMAN,"%.1f",source.optDouble("kcal_100g",0)),8194);
       saturated=edit("Gesättigte Fette",source.optDouble("saturated_fat_100g",0)<0?"":String.format(Locale.GERMAN,"%.1f",source.optDouble("saturated_fat_100g",0)),8194);
@@ -1664,7 +1973,7 @@ public class MainActivity extends Activity {
       prep.addView(label(output.optString("instructions"),14));page.addView(prep);
     }
     final TextView points=label("FitRocket berechnet deine Punkte …",19);
-    points.setTypeface(null,1);
+    points.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     LinearLayout checkout=card(MINT);checkout.addView(points);
     Runnable update=()->{
       try{
@@ -1972,7 +2281,7 @@ public class MainActivity extends Activity {
   }
   private void editOwnRecipe(JSONObject existing){
     final JSONObject source=existing==null?new JSONObject():existing;
-    LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(17),dp(9),dp(17),dp(9));
+    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(17),dp(9),dp(17),dp(9));
     EditText name=edit("Rezeptname",source.optString("name"),1);form.addView(name);
     EditText ingredients=edit("Zutaten mit Mengenangaben (eine pro Zeile)",source.optString("manualIngredients"),1);
     ingredients.setSingleLine(false);ingredients.setMinLines(5);form.addView(ingredients);
@@ -2318,6 +2627,7 @@ public class MainActivity extends Activity {
     return FitRocketRecipe.pointsPerServingPrecise(recipe,foods);
   }
   private void recipeScreen(){
+    if(galactic()){galaxyRecipeScreen();return;}
     shell("Kochbuch");
     page.addView(label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",13));
     LinearLayout intro=card(Color.rgb(255,249,239));
@@ -2347,8 +2657,8 @@ public class MainActivity extends Activity {
       if(recipe.has("imageFile"))showRecipeImage(row,"local:"+recipe.optString("imageFile"));
       else if(recipe.has("imageData"))showRecipeImage(row,recipe.optString("imageData"));
       else if(recipe.has("imageUri"))showRecipeImage(row,recipe.optString("imageUri"));
-      LinearLayout nameRow=new LinearLayout(this);nameRow.setOrientation(0);nameRow.setGravity(Gravity.CENTER_VERTICAL);
-      TextView name=label(recipe.optString("emoji","🍽")+"  "+recipe.optString("name"),17);name.setTypeface(null,1);
+      LinearLayout nameRow=new LinearLayout(this);nameRow.setOrientation(LinearLayout.HORIZONTAL);nameRow.setGravity(Gravity.CENTER_VERTICAL);
+      TextView name=label(recipe.optString("emoji","🍽")+"  "+recipe.optString("name"),17);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
       nameRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
       nameRow.addView(chip(Double.isFinite(points)?"ca. "+pt(points)+" P":"Prüfen",points==0?MINT:PEACH));
       row.addView(nameRow);
@@ -2377,7 +2687,7 @@ public class MainActivity extends Activity {
     double points;
     try{points=recipePoints(recipe);}
     catch(Exception e){msg("Für dieses Rezept fehlen Nährwerte.");return;}
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(8),dp(20),dp(8));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(8),dp(20),dp(8));
     content.addView(label(recipe.optString("emoji","🍽")+" "+
         recipe.optString("name")+" · ca. "+pt(points)+" P pro Portion",18));
     content.addView(label("Zutaten für "+recipe.optInt("servings")+" Portion(en):",15));
@@ -2394,7 +2704,7 @@ public class MainActivity extends Activity {
     final double pts=points;
     AlertDialog d=new AlertDialog.Builder(this).setTitle("Rezeptvorschlag").setView(scroll)
       .setPositiveButton("Zum Tagebuch",null).setNegativeButton("Schließen",null).create();
-    d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{
+    View.OnClickListener bookRecipe=btn->{
       try{
         int count=Integer.parseInt(amount.getText().toString().trim());
         if(count<1||count>10||pts*count>2000)throw new IllegalArgumentException();
@@ -2402,8 +2712,80 @@ public class MainActivity extends Activity {
             recipe.optString("id"),"FitRocket-Rezept",meal.getSelectedItem().toString());
         d.dismiss();afterMealAdded();
       }catch(Exception e){msg("Bitte eine gültige Anzahl Portionen eingeben.");}
-    }));
-    d.show();
+    };
+    d.setOnShowListener(v->d.getButton(-1).setOnClickListener(bookRecipe));
+    if(galactic()){
+      scroll.removeView(content);shell("Rezeptdetails");galaxyBack=()->recipeScreen();content.setPadding(0,0,0,dp(9));
+      galaxyDetail=recipe;galaxyDetailForm=content;galaxyDetailKind="recipe";
+      content.removeAllViews();TextView name=label(recipe.optString("name"),20);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);content.addView(name);
+      content.addView(chip(pt(points)+" Punkte / Portion",LAV));
+      content.addView(label("Portionen",14));content.addView(galaxyStepper(amount,1,10,1));
+      LinearLayout tabs=new LinearLayout(this);Button ingredients=button("Zutaten"),preparation=button("Zubereitung");
+      tabs.addView(ingredients,new LinearLayout.LayoutParams(0,galaxyControl(43),1));tabs.addView(preparation,new LinearLayout.LayoutParams(0,galaxyControl(43),1));content.addView(tabs);
+      TextView details=label("Zutaten für "+recipe.optInt("servings")+" Portion(en):\n"+(recipe.has("manualIngredients")?recipe.optString("manualIngredients"):FitRocketRecipe.ingredients(recipe,foods)),14);content.addView(details);
+      ingredients.setBackground(FitRocketGalaxy.selected(this,16));
+      ingredients.setOnClickListener(v->{details.setText("Zutaten für "+recipe.optInt("servings")+" Portion(en):\n"+(recipe.has("manualIngredients")?recipe.optString("manualIngredients"):FitRocketRecipe.ingredients(recipe,foods)));ingredients.setBackground(FitRocketGalaxy.selected(this,16));preparation.setBackground(FitRocketGalaxy.surface(this,16));});
+      preparation.setOnClickListener(v->{details.setText(recipe.optString("instructions"));preparation.setBackground(FitRocketGalaxy.selected(this,16));ingredients.setBackground(FitRocketGalaxy.surface(this,16));});
+      content.addView(label("Mahlzeit",13));content.addView(meal);content.addView(label("Ergänzungen wie Soßen oder Öl separat eintragen.",12));
+      int tile=FitRocketGalaxy.photoTile(recipe.optString("name"));
+      if(recipe.has("imageFile"))showRecipeImage(page,"local:"+recipe.optString("imageFile"));
+      else if(recipe.has("imageData"))showRecipeImage(page,recipe.optString("imageData"));
+      else if(recipe.has("imageUri"))showRecipeImage(page,recipe.optString("imageUri"));
+      else if(tile>=0){FitRocketGalaxy.Photo photo=new FitRocketGalaxy.Photo(this,tile);photo.setContentDescription("Serviervorschlag: "+recipe.optString("name"));page.addView(photo,new LinearLayout.LayoutParams(-1,dp(190)));}
+      page.addView(content);Button book=button("Zum Tagebuch");FitRocketGalaxy.styleButton(book,true);page.addView(book,new LinearLayout.LayoutParams(-1,galaxyControl(49)));book.setOnClickListener(bookRecipe);
+      action(page,"Rezeptoptionen",()->galaxyRecipeOptions(recipe));
+    }else d.show();
+  }
+
+  private void galaxyRecipeScreen(){
+    shell("Kochbuch");
+    LinearLayout categories=new LinearLayout(this);String[] groups={"Alle","Frühstück","Mittagessen","Abendessen"};String[] icons={"cookbook","sun","food","moon"};
+    for(int i=0;i<groups.length;i++){
+      final String category=groups[i];Button b=button(i==2?"Mittag":i==3?"Abend":category);b.setTextSize(11);b.setPadding(dp(2),dp(4),dp(2),dp(4));
+      b.setCompoundDrawables(null,FitRocketGalaxy.icon(this,icons[i],FitRocketGalaxy.GOLD,22),null,null);b.setCompoundDrawablePadding(dp(3));
+      b.setBackground(category.equals(recipeFilter)?FitRocketGalaxy.selected(this,17):FitRocketGalaxy.surface(this,17));
+      LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,galaxyControl(68),1);p.setMargins(dp(2),0,dp(2),dp(10));categories.addView(b,p);
+      b.setOnClickListener(v->{recipeFilter=category;recipeScreen();});
+    }page.addView(categories);
+    Button create=button("Eigenes Rezept erstellen");FitRocketGalaxy.icon(create,"plus",ink(),21);FitRocketGalaxy.styleButton(create,true);page.addView(create,new LinearLayout.LayoutParams(-1,galaxyControl(49)));create.setOnClickListener(v->editOwnRecipe(null));
+    LinearLayout utility=new LinearLayout(this);Button favorites=button("Favoriten"),options=button("Kochbuch-Optionen");favorites.setTextSize(12);options.setTextSize(12);
+    utility.addView(favorites,new LinearLayout.LayoutParams(0,galaxyControl(45),1));utility.addView(options,new LinearLayout.LayoutParams(0,galaxyControl(45),1));favorites.setOnClickListener(v->favoritesScreen());
+    options.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Kochbuch-Optionen")
+      .setItems(new String[]{"Neues Rezept mit KI erstellen","Rezept aus einem Link importieren","Kategorie auswählen: "+recipeFilter,"Standardrezepte wiederherstellen"},(d,w)->{
+        if(w==0)aiCompose("recipe");else if(w==1)importRecipeLink();else if(w==2)chooseCookbookCategory();else new AlertDialog.Builder(this).setTitle("Alle Standardrezepte wiederherstellen?")
+          .setPositiveButton("Wiederherstellen",(a,b)->{prefs.edit().remove("hiddenStandardRecipes").apply();loadRecipes();recipeScreen();}).setNegativeButton("Abbrechen",null).show();
+      }).setNegativeButton("Abbrechen",null).show());page.addView(utility);
+    heading("Deine Rezepte");
+    int columns=getResources().getConfiguration().screenWidthDp>=350&&getResources().getConfiguration().fontScale<=1.15f?2:1;
+    android.widget.GridLayout grid=new android.widget.GridLayout(this);grid.setColumnCount(columns);page.addView(grid,new LinearLayout.LayoutParams(-1,-2));
+    int shown=0;
+    for(JSONObject recipe:recipes){
+      String category=cookbookCategory(recipe);if(!"Alle".equals(recipeFilter)&&!recipeFilter.equalsIgnoreCase(category))continue;
+      LinearLayout row=card(Color.WHITE);row.setPadding(dp(9),dp(9),dp(9),dp(8));
+      if(recipe.has("imageFile"))showRecipeImage(row,"local:"+recipe.optString("imageFile"));
+      else if(recipe.has("imageData"))showRecipeImage(row,recipe.optString("imageData"));
+      else if(recipe.has("imageUri"))showRecipeImage(row,recipe.optString("imageUri"));
+      else {int tile=FitRocketGalaxy.photoTile(recipe.optString("name"));if(tile>=0){FitRocketGalaxy.Photo photo=new FitRocketGalaxy.Photo(this,tile);photo.setContentDescription("Serviervorschlag: "+recipe.optString("name"));row.addView(photo,new LinearLayout.LayoutParams(-1,dp(columns==2?112:165)));}
+        else {TextView emoji=label(recipe.optString("emoji","🍽"),43);emoji.setGravity(Gravity.CENTER);emoji.setBackground(FitRocketGalaxy.selected(this,15));row.addView(emoji,new LinearLayout.LayoutParams(-1,dp(columns==2?112:155)));}}
+      if(row.getChildCount()>0){View image=row.getChildAt(0);ViewGroup.LayoutParams lp=image.getLayoutParams();lp.height=dp(columns==2?112:165);image.setLayoutParams(lp);}
+      TextView name=label(recipe.optString("name"),14);name.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);row.addView(name);
+      String point;try{point=pt(recipePoints(recipe))+" P / Portion";}catch(Exception e){point="Zutaten prüfen";}
+      TextView meta=label(recipe.optInt("minutes")+" Min. · "+point,11);meta.setTextColor(muted());row.addView(meta);
+      Button more=button("Rezeptoptionen");more.setTextSize(11);more.setPadding(dp(4),dp(4),dp(4),dp(4));row.addView(more,new LinearLayout.LayoutParams(-1,galaxyControl(43)));
+      more.setOnClickListener(v->galaxyRecipeOptions(recipe));row.setOnClickListener(v->recipeDialog(recipe));row.setFocusable(true);row.setContentDescription(recipe.optString("name")+". Rezept öffnen.");
+      String id=recipe.optString("id");if(id.startsWith("OWN")||id.startsWith("AIRECIPE"))attachSwipeDelete(row,()->confirmDeleteOwnRecipe(recipe));
+      android.widget.GridLayout.LayoutParams p=new android.widget.GridLayout.LayoutParams(android.widget.GridLayout.spec(shown/columns),android.widget.GridLayout.spec(shown%columns,1f));p.width=0;p.height=-2;p.setMargins(dp(3),dp(3),dp(3),dp(8));grid.addView(row,p);shown++;
+    }
+    if(shown==0)page.addView(label("Für diese Kategorie sind noch keine Rezeptideen vorhanden.",14));
+    TextView date=label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",11);date.setTextColor(muted());page.addView(date);
+  }
+  private void galaxyRecipeOptions(JSONObject recipe){
+    String id=recipe.optString("id");boolean own=id.startsWith("OWN")||id.startsWith("AIRECIPE");ArrayList<String> labels=new ArrayList<>();ArrayList<Runnable> actions=new ArrayList<>();
+    labels.add("Rezept & Zutaten ansehen");actions.add(()->recipeDialog(recipe));labels.add("Kategorie ändern");actions.add(()->assignRecipeCategory(recipe));
+    if(id.startsWith("OWN")){labels.add("Bearbeiten");actions.add(()->editOwnRecipe(recipe));}
+    if(own){labels.add("Rezeptfoto wählen / ändern");actions.add(()->selectRecipePhoto(id));labels.add("Eigenes Rezept löschen");actions.add(()->confirmDeleteOwnRecipe(recipe));}
+    else {labels.add("Standardrezept ausblenden");actions.add(()->hideStandardRecipe(recipe));}
+    new AlertDialog.Builder(this).setTitle(recipe.optString("name")).setItems(labels.toArray(new String[0]),(d,w)->actions.get(w).run()).setNegativeButton("Abbrechen",null).show();
   }
 
   /** Compatibility for older navigation callbacks; the menu is now the Profile tab. */
@@ -2478,7 +2860,7 @@ public class MainActivity extends Activity {
     boolean missing=!(Double.isFinite(reference)&&reference>0);
     String unit=favoriteUnit(meal,food);
     LinearLayout form=new LinearLayout(this);
-    form.setOrientation(1);form.setPadding(dp(20),dp(10),dp(20),dp(10));
+    form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(10),dp(20),dp(10));
     form.addView(label("★ "+FitRocketFavoriteMath.cleanName(meal.optString("name")),17));
     EditText quantity=null;
     if(missing){
@@ -2533,7 +2915,7 @@ public class MainActivity extends Activity {
     field.setBackground(shape(dark()?Color.rgb(40,45,59):Color.rgb(248,247,249),18));
     field.setPadding(dp(14),dp(12),dp(14),dp(12));
     LinearLayout content=new LinearLayout(this);
-    content.setOrientation(1);content.setPadding(dp(18),dp(12),dp(18),dp(8));
+    content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(18),dp(12),dp(18),dp(8));
     content.addView(field,new LinearLayout.LayoutParams(-1,-2));
     content.addView(label("Maximal 600 Zeichen · leer lassen, um die Notiz zu entfernen.",12));
     AlertDialog dialog=new AlertDialog.Builder(this)
@@ -2614,7 +2996,7 @@ public class MainActivity extends Activity {
     final String unit=favoriteUnit(fav,food);
     double known=FitRocketFavoriteMath.referenceQuantity(fav,food);
     boolean missing=!(Double.isFinite(known)&&known>0);
-    LinearLayout form=new LinearLayout(this);form.setOrientation(1);
+    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
     form.setPadding(dp(20),dp(10),dp(20),dp(10));
     form.addView(label(fav.optString("name"),18));
     if(!fav.optString("note","").isEmpty()){
@@ -2737,14 +3119,14 @@ public class MainActivity extends Activity {
       safeArray("meals"),waterDays());
     LinearLayout overall=card(LAV);
     TextView headline=label("📊 Dein Wochenrückblick",21);
-    headline.setTypeface(null,1);overall.addView(headline);
+    headline.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);overall.addView(headline);
     overall.addView(label(pretty(report.optString("from"))+" bis "+
       pretty(report.optString("through")),13));
     page.addView(overall);
 
     LinearLayout graph=card(Color.WHITE);
     TextView graphTitle=label("Punkte pro Tag",17);
-    graphTitle.setTypeface(null,1);graph.addView(graphTitle);
+    graphTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);graph.addView(graphTitle);
     graph.addView(new FitRocketWeekChart(this,report.optJSONArray("daysDetail"),budget),
       new LinearLayout.LayoutParams(-1,dp(207)));
     TextView graphCaption=label("Die Linie zeigt dein Tagesbudget. Tage ohne Eintrag "+
@@ -2781,7 +3163,7 @@ public class MainActivity extends Activity {
   }
 
   private void waterReminderSettings(){
-    LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(8),dp(20),dp(8));
+    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
     CheckBox enable=new CheckBox(this);enable.setText("Wassererinnerungen einschalten");
     enable.setChecked(prefs.getBoolean("waterReminderEnabled",false));
     box.addView(enable);
@@ -2852,9 +3234,10 @@ public class MainActivity extends Activity {
   }
 
   private void progressPage(){
+    if(galactic()){galaxyProgressPage();return;}
     shell("Fortschritt");
     LinearLayout score=card(LAV);
-    TextView week=label("⭐ "+pt(availableWeek())+" Wochenpunkte",21);week.setTypeface(null,1);
+    TextView week=label("⭐ "+pt(availableWeek())+" Wochenpunkte",21);week.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     score.addView(week);
     score.addView(label(weekly+" Start · +"+pt(rolloversWeek())+" gespart · +"+
         activityCredit()+" Bewegung · −"+pt(spentWeek())+" verbraucht",13));
@@ -2872,7 +3255,7 @@ public class MainActivity extends Activity {
 
     LinearLayout weightCard=card(Color.WHITE);
     double latest=latestWeight(),goal=goalWeight(),first=earliestWeight();
-    TextView weightTitle=label("⚖ Gewicht",17);weightTitle.setTypeface(null,1);
+    TextView weightTitle=label("⚖ Gewicht",17);weightTitle.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     weightCard.addView(weightTitle);
     weightCard.addView(label(latest>0
        ?String.format(Locale.GERMAN,"Aktuell %.1f kg",latest)
@@ -2903,16 +3286,17 @@ public class MainActivity extends Activity {
   }
 
   private void profilePage(){
+    if(galactic()){galaxyProfilePage();return;}
     shell("Profil");
     LinearLayout identity=card(Color.WHITE);
-    LinearLayout top=new LinearLayout(this);top.setOrientation(0);
+    LinearLayout top=new LinearLayout(this);top.setOrientation(LinearLayout.HORIZONTAL);
     top.setGravity(Gravity.CENTER_VERTICAL);
     TextView avatar=chip("🌿",LAV);avatar.setTextSize(28);
     avatar.setGravity(Gravity.CENTER);
     top.addView(avatar,new LinearLayout.LayoutParams(dp(61),dp(61)));
-    LinearLayout summary=new LinearLayout(this);summary.setOrientation(1);
+    LinearLayout summary=new LinearLayout(this);summary.setOrientation(LinearLayout.VERTICAL);
     String name=prefs.getString("profile_name","").trim();
-    TextView display=label(name.isEmpty()?"Dein Profil":name,21);display.setTypeface(null,1);
+    TextView display=label(name.isEmpty()?"Dein Profil":name,21);display.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     summary.addView(display);
     TextView description=label(profileReady()?"Dein persönliches Bewegungsprofil":"Richte deine persönlichen Daten ein",12);
     description.setTextColor(muted());summary.addView(description);
@@ -2984,6 +3368,78 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean("showHints",!old).apply();profilePage();
       }).setNegativeButton("Abbrechen",null).show();
   }
+  private void galaxyProgressPage(){
+    shell("Fortschritt");
+    LinearLayout tabs=new LinearLayout(this);String[] names={"Gewicht","Bewegung","Übersicht"};Runnable[] actions={()->weightScreen(),()->activityPage(),()->weeklyReview()};
+    for(int i=0;i<3;i++){final Runnable go=actions[i];Button b=button(names[i]);b.setTextSize(13);if(i==0)b.setBackground(FitRocketGalaxy.selected(this,17));tabs.addView(b,new LinearLayout.LayoutParams(0,galaxyControl(47),1));b.setOnClickListener(v->go.run());}page.addView(tabs);
+    LinearLayout weight=card(Color.WHITE);weight.addView(label("Gewichtsverlauf",17));double last=latestWeight(),goal=goalWeight();
+    if(last>0){TextView latest=chip(String.format(Locale.GERMAN,"%.1f kg",last),LAV);latest.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);weight.addView(latest);}
+    weight.addView(new FitRocketWeightChart(this,weights,goal>0?goal:null),new LinearLayout.LayoutParams(-1,dp(220)));
+    Button entry=button("Gewicht eintragen");FitRocketGalaxy.icon(entry,"plus",ink(),18);FitRocketGalaxy.styleButton(entry,true);weight.addView(entry,new LinearLayout.LayoutParams(-1,galaxyControl(48)));entry.setOnClickListener(v->weightDialog());
+    action(weight,"Gewichtsverlauf, Ziel & alle Messungen",()->weightScreen());page.addView(weight);
+    LinearLayout movement=card(Color.WHITE);movement.addView(label("Bewegung (diese Woche)",17));int active=0;LocalDate now=LocalDate.now();
+    for(LocalDate d=weekStart();!d.isAfter(now);d=d.plusDays(1)){
+      boolean moved=stepsFor(d.toString())>0;for(JSONObject a:activities)if(d.toString().equals(a.optString("date"))&&a.optInt("minutes")>0)moved=true;if(moved)active++;
+    }
+    movement.addView(label(active+" von 7 Tagen aktiv",14));ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(7);bar.setProgress(active);bar.setProgressTintList(android.content.res.ColorStateList.valueOf(FitRocketGalaxy.CYAN));bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(FitRocketGalaxy.LINE));movement.addView(bar,new LinearLayout.LayoutParams(-1,dp(15)));
+    action(movement,"Aktivitäten & Smartwatch",()->activityPage());page.addView(movement);
+    LinearLayout week=card(Color.WHITE);week.addView(label(pt(availableWeek())+" Wochenpunkte übrig",18));week.addView(label(weekly+" Start · +"+pt(rolloversWeek())+" Übertrag · +"+activityCredit()+" Bewegung · −"+pt(spentWeek())+" verbraucht",12));
+    action(week,"Vollständigen Wochenrückblick ansehen",()->weeklyReview());action(week,"Ernährungsstatistik",()->statistics());action(week,"Wasserbilanz",()->waterScreen());page.addView(week);
+  }
+  private void galaxyProfilePage(){
+    shell("Profil");
+    LinearLayout identity=card(Color.WHITE);String name=prefs.getString("profile_name","").trim();TextView title=label(name.isEmpty()?"Dein Profil":name,23);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"profile",FitRocketGalaxy.GOLD,38);identity.addView(title);
+    identity.addView(label("Dein eigener Weg bei FitRocket",12));identity.setOnClickListener(v->profileNameDialog());page.addView(identity);
+    LinearLayout goals=card(Color.WHITE);goals.addView(label("Meine Ziele",18));
+    settingsRow(goals,"Körperdaten & Aktivitätsprofil",profileReady()?"Dein persönliches Bewegungsprofil":"Alter, Größe und Gewicht einrichten",()->profileDialog());
+    settingsRow(goals,"Gewichtsziel",goalWeight()>0?String.format(Locale.GERMAN,"%.1f kg",goalWeight()):"Dein Ziel festlegen",()->weightScreen());
+    settingsRow(goals,"Punktebudget",budget+" pro Tag · "+weekly+" zum Wochenstart",()->settingsDialog());page.addView(goals);
+    LinearLayout options=card(Color.WHITE);Switch rollover=new Switch(this);rollover.setText("Übrige Tagespunkte übernehmen");rollover.setTextSize(14);rollover.setTextColor(ink());rollover.setTypeface(FitRocketTheme.font(this));rollover.setChecked(rolloverEnabled());options.addView(rollover);
+    options.addView(label("Bis zu 4 Punkte nach Tagesabschluss ins Wochenkonto.",11));rollover.setOnCheckedChangeListener((v,checked)->{prefs.edit().putBoolean(FitRocketPointLedger.ROLLOVER_KEY,checked).apply();FitRocketWidget.refresh(this);});
+    settingsRow(options,"Erinnerungen","Wasser und Fasten",()->galaxyReminderOptions());
+    settingsRow(options,"Design / Thema","Galaktik Dark · klassisches Design bleibt wählbar",()->themeDialog());
+    Switch motion=new Switch(this);motion.setText("Sanfte Animationen");motion.setTextSize(14);motion.setTextColor(ink());motion.setTypeface(FitRocketTheme.font(this));motion.setChecked(prefs.getBoolean("galaxyMotion",true));options.addView(motion);motion.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean("galaxyMotion",checked).apply());
+    settingsRow(options,"Einstellungen","Schritte, KI, Vorlieben, Hilfe und Updates",()->galaxySettingsPage());
+    settingsRow(options,"Daten & Sicherung","Backup, Rezeptfotos und Favoriten",()->galaxyDataPage());page.addView(options);
+    Button fasting=button("Intervallfasten");FitRocketGalaxy.icon(fasting,"moon",ink(),21);page.addView(fasting,new LinearLayout.LayoutParams(-1,galaxyControl(49)));fasting.setOnClickListener(v->fastingScreen());
+  }
+  private void galaxyReminderOptions(){
+    new AlertDialog.Builder(this).setTitle("Erinnerungen").setItems(new String[]{"Wassererinnerungen","Benachrichtigung zum Fastenziel"},(d,w)->{if(w==0)waterReminderSettings();else fastingScreen();}).setNegativeButton("Abbrechen",null).show();
+  }
+  private void galaxySettingsPage(){
+    shell("Einstellungen");galaxyBack=()->profilePage();
+    LinearLayout personal=card(Color.WHITE);personal.addView(label("Deine Einstellungen",18));
+    settingsRow(personal,"Profilname bearbeiten","Name nur auf diesem Gerät",()->profileNameDialog());
+    settingsRow(personal,"Körperdaten & Aktivitätsprofil","Alter, Größe und Gewicht",()->profileDialog());
+    settingsRow(personal,"Punktebudget",budget+" pro Tag · "+weekly+" Wochenstart",()->settingsDialog());
+    settingsRow(personal,"Intervallfasten","Fastenplan, Timer und Verlauf",()->fastingScreen());
+    settingsRow(personal,"Dein Pixel-Pet","Füttern, spielen, streicheln und ausstatten",()->petScreen());
+    settingsRow(personal,"Hell-/Dunkelmodus","Galaktik, System, Hell oder klassisch Dunkel",()->themeDialog());
+    settingsRow(personal,"Erklärhinweise",showHints()?"An":"Aus",()->toggleHints());page.addView(personal);
+    LinearLayout connected=card(Color.WHITE);settingsRow(connected,"KI-Assistent & Vorlieben",selectedAiProviderName(),()->aiHub());
+    settingsRow(connected,"Smartwatch & Health Connect","Schritte und Training synchronisieren",()->activityPage());
+    settingsRow(connected,"Wassererinnerungen",prefs.getBoolean("waterReminderEnabled",false)?"Aktiv":"Ausgeschaltet",()->waterReminderSettings());
+    settingsRow(connected,"Favoriten & Mahlzeiten","Gespeicherte Gerichte erneut eintragen",()->favoritesScreen());page.addView(connected);
+    LinearLayout about=card(Color.WHITE);settingsRow(about,"FAQ – Häufige Fragen","Portionen, Punkte, KI und Updates",()->faqScreen());
+    settingsRow(about,"In-App-Update prüfen","Installierte Version "+installedVersion(),()->checkForUpdates());
+    settingsRow(about,"Automatische Updateprüfung",prefs.getBoolean("updateChecks",true)?"Gelegentlich bei App-Start":"Deaktiviert",()->toggleUpdateChecks());
+    settingsRow(about,"Neueste APK & Release-Notizen","GitHub Releases öffnen",()->openSafeUrl(FitRocketUpdate.REPO+"/releases/latest"));
+    settingsRow(about,"FitRocket-Projektseite","Informationen und Quellcode",()->openSafeUrl(FitRocketUpdate.REPO));page.addView(about);
+  }
+  private void galaxyDataPage(){
+    shell("Daten & Sicherung");galaxyBack=()->profilePage();
+    page.addView(new FitRocketGalaxy.Art(this,"fitrocket_galaxy_backup"),new LinearLayout.LayoutParams(-1,dp(132)));
+    LinearLayout intro=card(LAV);TextView title=label("Deine Erinnerungen bleiben bei dir.",20);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"upload",FitRocketGalaxy.CYAN,34);intro.addView(title);intro.addView(label("Sichere deine Daten als lokale FitRocket-Datei.",13));page.addView(intro);
+    LinearLayout data=card(Color.WHITE);settingsRow(data,"Backup exportieren","Deine Daten als Datei sichern",()->startExport());settingsRow(data,"Backup importieren","Mit Vorschau und Datenprüfung wiederherstellen",()->startImport());page.addView(data);
+    LinearLayout contents=card(Color.WHITE);contents.addView(label("Was wird gesichert?",18));
+    settingsRow(contents,"Tagebuch & Fortschritt",meals.size()+" Mahlzeiten · "+weights.size()+" Gewichtsmessungen",()->history());
+    settingsRow(contents,"Rezepte & Fotos","Eigene Rezepte einschließlich eingebetteter Bilder",()->recipeScreen());
+    settingsRow(contents,"Favoriten",favoriteItems().length()+" gespeicherte Favoriten",()->favoritesScreen());
+    settingsRow(contents,"Fasten, Pet & Einstellungen","Verläufe, Ausstattung und deine Optionen",()->profilePage());
+    contents.addView(label("API-Schlüssel bleiben aus Sicherheitsgründen außerhalb der Sicherungsdatei.",12));page.addView(contents);
+    LinearLayout baseline=card(Color.WHITE);baseline.addView(label("Dein vertrautes Design",17));baseline.addView(label("Du kannst jederzeit zum bisherigen hellen oder dunklen Design wechseln. Deine Einträge bleiben dabei erhalten.",12));
+    action(baseline,"Design / Thema",()->themeDialog());page.addView(baseline);
+  }
 
   private void faqScreen(){
     shell("Hilfe & FAQ");
@@ -3032,7 +3488,7 @@ public class MainActivity extends Activity {
   }
 
   private void profileNameDialog(){
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
     content.setPadding(dp(18),dp(8),dp(18),dp(8));
     content.addView(label("Wie soll dich FitRocket nennen?",14));
     EditText name=edit("Name (optional)",prefs.getString("profile_name",""),1);
@@ -3049,18 +3505,20 @@ public class MainActivity extends Activity {
   }
 
   private void themeDialog(){
-    String[] choices={"Systemeinstellung","Hell","Dunkel"};
+    String[] choices={"Galaktik Dark","Systemeinstellung (klassisch)","Hell (klassisch)","Dunkel (klassisch)"};
+    String[] values={FitRocketTheme.GALACTIC,FitRocketTheme.SYSTEM,FitRocketTheme.LIGHT,FitRocketTheme.DARK};
     String saved=FitRocketTheme.normalized(prefs.getString(FitRocketTheme.KEY,FitRocketTheme.SYSTEM));
-    int chosen=FitRocketTheme.DARK.equals(saved)?2:FitRocketTheme.LIGHT.equals(saved)?1:0;
+    int chosen=FitRocketTheme.GALACTIC.equals(saved)?0:FitRocketTheme.DARK.equals(saved)?3:FitRocketTheme.LIGHT.equals(saved)?2:1;
     new AlertDialog.Builder(this).setTitle("Darstellung")
       .setSingleChoiceItems(choices,chosen,(d,which)->{
-        String value=which==2?FitRocketTheme.DARK:
-             which==1?FitRocketTheme.LIGHT:FitRocketTheme.SYSTEM;
+        String value=values[which];
         d.dismiss();
         if(!value.equals(saved)){
           prefs.edit().putString(FitRocketTheme.KEY,value).apply();
           currentScreen="Profil";recreate();
         }
+      }).setNeutralButton("Vorheriges Design",(d,w)->{
+        prefs.edit().putString(FitRocketTheme.KEY,FitRocketTheme.normalized(prefs.getString("appearanceBeforeGalactic",FitRocketTheme.SYSTEM))).apply();currentScreen="Profil";recreate();
       }).setNegativeButton("Abbrechen",null).show();
   }
 
@@ -3211,7 +3669,7 @@ public class MainActivity extends Activity {
   }
   private boolean rolloverEnabled(){return prefs.getBoolean(FitRocketPointLedger.ROLLOVER_KEY,true);}
   private void settingsDialog(){
-    LinearLayout form=new LinearLayout(this);form.setOrientation(1);form.setPadding(dp(20),dp(8),dp(20),dp(8));
+    LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(20),dp(8),dp(20),dp(8));
     EditText daily=edit("Tagesbudget",String.valueOf(budget),2),week=edit("Wochenstart-Punkte",String.valueOf(weekly),2);
     form.addView(label("Tagesbudget (persönlich festlegen)",14));form.addView(daily);
     form.addView(label("Wochenstart-Punkte",14));form.addView(week);
@@ -3259,7 +3717,7 @@ public class MainActivity extends Activity {
     }catch(Exception e){return 0;}
   }
   private void goalWeightDialog(){
-    LinearLayout content=new LinearLayout(this);content.setPadding(dp(18),dp(10),dp(18),dp(10));content.setOrientation(1);
+    LinearLayout content=new LinearLayout(this);content.setPadding(dp(18),dp(10),dp(18),dp(10));content.setOrientation(LinearLayout.VERTICAL);
     content.addView(label("Dein persönliches Wunschgewicht in Kilogramm",14));
     EditText edit=edit("Zielgewicht",goalWeight()>0?String.format(Locale.GERMAN,"%.1f",goalWeight()):"",8194);
     content.addView(edit);
@@ -3278,9 +3736,9 @@ public class MainActivity extends Activity {
   private void weightScreen(){
     shell("Gewicht");
     LinearLayout summaryCard=card(Color.WHITE);
-    TextView title=label("⚖ Dein Gewichtsverlauf",20);title.setTypeface(null,1);
+    TextView title=label("⚖ Dein Gewichtsverlauf",20);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     summaryCard.addView(title);
-    LinearLayout metrics=new LinearLayout(this);metrics.setOrientation(0);
+    LinearLayout metrics=new LinearLayout(this);metrics.setOrientation(LinearLayout.HORIZONTAL);
     double first=earliestWeight(),latest=latestWeight(),goal=goalWeight();
     String[] values={
       first>0?String.format(Locale.GERMAN,"%.1f kg",first):"–",
@@ -3289,8 +3747,8 @@ public class MainActivity extends Activity {
     };
     String[] names={"Start","Aktuell","Ziel"};
     for(int i=0;i<3;i++){
-      LinearLayout metric=new LinearLayout(this);metric.setOrientation(1);
-      TextView val=label(values[i],17);val.setTypeface(null,1);val.setGravity(Gravity.CENTER);
+      LinearLayout metric=new LinearLayout(this);metric.setOrientation(LinearLayout.VERTICAL);
+      TextView val=label(values[i],17);val.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);val.setGravity(Gravity.CENTER);
       TextView caption=label(names[i],12);caption.setGravity(Gravity.CENTER);
       metric.addView(val);metric.addView(caption);metrics.addView(metric,new LinearLayout.LayoutParams(0,-2,1));
     }
@@ -3331,7 +3789,7 @@ public class MainActivity extends Activity {
     if(sorted.isEmpty())page.addView(label("Noch keine Messungen eingetragen.",14));
   }
   private void weightDialog(){
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(6),dp(20),dp(8));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(6),dp(20),dp(8));
     content.addView(label("Wie viel wiegst du heute?",16));
     double initial=latestWeight();
     if(initial<30||initial>250)initial=80;
@@ -3382,7 +3840,7 @@ public class MainActivity extends Activity {
       prefs.getInt("profile_age",35), prefs.getInt("profile_height",170),
       weightKg(),prefs.getInt("profile_sex",2));}
   private void profileDialog(){
-    LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(8),dp(20),dp(8));
+    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(8),dp(20),dp(8));
     box.addView(label("Deine Werte für die persönliche Aktivitätsrechnung",16));
     EditText age=edit("Alter",prefs.contains("profile_age")?String.valueOf(prefs.getInt("profile_age",35)):"",2);
     EditText height=edit("Körpergröße (cm)",prefs.contains("profile_height")?String.valueOf(prefs.getInt("profile_height",170)):"",2);
@@ -3477,7 +3935,7 @@ public class MainActivity extends Activity {
   private void stepDialog(){
     if(!profileReady()){profileDialog();return;}
     JSONObject x=stepMap().optJSONObject(today());
-    LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(10),dp(20),dp(10));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(10),dp(20),dp(10));
     EditText stepField=edit("Schritte gesamt",x==null?"":String.valueOf(x.optInt("total")),2);
     content.addView(label("Schritte heute (Gesamtwert)",14));content.addView(stepField);
     Spinner pace=new Spinner(this);pace.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
@@ -3513,6 +3971,7 @@ public class MainActivity extends Activity {
   }
 
   private void activityPage(){
+    if(galactic()&&!galaxyActivityAdvanced){galaxyActivityPage();return;}
     shell("Aktivität");heading("Dein Aktivitätskonto");
     LinearLayout cardProfile=card(Color.WHITE);
     if(profileReady()){
@@ -3583,8 +4042,31 @@ public class MainActivity extends Activity {
         activities.remove(act);persist("activities",activities);activityPage();}).setNegativeButton("Abbrechen",null).show());
     }
     if(shown==0)page.addView(label("Noch keine Workouts für diese Woche.",14));
+    if(galactic())galaxyBack=()->{galaxyActivityAdvanced=false;activityPage();};
+  }
+  private void galaxyActivityPage(){
+    shell("Aktivität");
+    LinearLayout steps=card(Color.WHITE);TextView title=label("Schritte heute",15);FitRocketGalaxy.icon(title,"steps",FitRocketGalaxy.CYAN,31);steps.addView(title);
+    TextView number=label(String.format(Locale.GERMAN,"%,d",stepsFor(today())),30);number.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);steps.addView(number);
+    steps.addView(label("Für Punkte: "+FitRocketMath.extraSteps(stepsFor(today()),prefs.getInt("stepBaseline",3000),workoutStepsFor(today()))+" Schritte · "+stepPointsFor(today())+" P",12));
+    Button entry=button("Schritte eintragen / bearbeiten");entry.setTextSize(13);steps.addView(entry);entry.setOnClickListener(v->stepDialog());page.addView(steps);
+    heading("Aktivität eintragen");
+    LinearLayout types=new LinearLayout(this);Button walking=button("Gehen"),cycling=button("Radfahren");FitRocketGalaxy.icon(walking,"steps",ink(),24);FitRocketGalaxy.icon(cycling,"progress",ink(),24);
+    types.addView(walking,new LinearLayout.LayoutParams(0,dp(61),1));types.addView(cycling,new LinearLayout.LayoutParams(0,dp(61),1));
+    final String[] selected={"Gehen"};walking.setBackground(FitRocketGalaxy.selected(this,17));
+    walking.setOnClickListener(v->{selected[0]="Gehen";walking.setBackground(FitRocketGalaxy.selected(this,17));cycling.setBackground(FitRocketGalaxy.surface(this,17));});
+    cycling.setOnClickListener(v->{selected[0]="Radfahren";cycling.setBackground(FitRocketGalaxy.selected(this,17));walking.setBackground(FitRocketGalaxy.surface(this,17));});page.addView(types);
+    page.addView(label("Dauer · Minuten",14));EditText duration=edit("Dauer in Minuten","30",2);page.addView(galaxyStepper(duration,1,600,5));
+    Button add=button("Aktivität eintragen");FitRocketGalaxy.styleButton(add,true);FitRocketGalaxy.icon(add,"check",ink(),20);page.addView(add,new LinearLayout.LayoutParams(-1,galaxyControl(49)));add.setOnClickListener(v->addActivityDialog(selected[0],duration.getText().toString()));
+    LinearLayout week=card(Color.WHITE);int minutes=0;String start=weekStart().toString(),end=weekStart().plusDays(7).toString();
+    for(JSONObject a:activities)if(a.optString("date").compareTo(start)>=0&&a.optString("date").compareTo(end)<0)minutes+=a.optInt("minutes");
+    week.addView(label("Diese Woche",18));week.addView(label(minutes+" Min. Bewegung",17));week.addView(label(earnedWeek()+" Bewegungspunkte · +"+activityCredit()+" im Wochenkonto",13));
+    for(int i=activities.size()-1;i>=Math.max(0,activities.size()-3);i--){JSONObject a=activities.get(i);if(a.optString("date").compareTo(start)>=0&&a.optString("date").compareTo(end)<0)week.addView(label(a.optString("name")+" · "+a.optInt("minutes")+" Min.",12));}
+    page.addView(week);
+    LinearLayout options=card(Color.WHITE);action(options,"Schritte, Smartwatch & Punkteregeln",()->{galaxyActivityAdvanced=true;activityPage();});action(options,"Profil einrichten / ändern",()->profileDialog());action(options,"Alle Workouts & Wochenkonto",()->{galaxyActivityAdvanced=true;activityPage();});page.addView(options);
   }
   @Override protected void onPause(){
+    if(galaxyDiaryPet!=null)galaxyDiaryPet.setRunning(false);
     if(fastingUi!=null)fastingUi.pause();
     if(petUi!=null)petUi.pause();
     super.onPause();
@@ -3597,11 +4079,13 @@ public class MainActivity extends Activity {
     super.onDestroy();
   }
   @Override public void onBackPressed(){
+    if(galactic()&&galaxyBack!=null){galaxyBack.run();return;}
     if("Intervallfasten".equals(currentScreen)){if(!fastingUi.handleBack())history();return;}
     super.onBackPressed();
   }
   @Override protected void onResume(){
     super.onResume();
+    if(galaxyDiaryPet!=null)galaxyDiaryPet.setRunning(true);
     if(fastingUi!=null)fastingUi.resume();
     if(petUi!=null)petUi.resume();
     if(prefs!=null)FitRocketFastingReminder.schedule(this);
@@ -3825,7 +4309,7 @@ public class MainActivity extends Activity {
     activityPage();
   }
   private void activityRulesDialog(){
-    LinearLayout box=new LinearLayout(this);box.setPadding(dp(18),dp(10),dp(18),dp(10));box.setOrientation(1);
+    LinearLayout box=new LinearLayout(this);box.setPadding(dp(18),dp(10),dp(18),dp(10));box.setOrientation(LinearLayout.VERTICAL);
     box.addView(label("Grundschritte pro Tag",14));
     EditText threshold=edit("Grundschritte",String.valueOf(prefs.getInt("stepBaseline",3000)),2);box.addView(threshold);
     box.addView(label("Aktive Kalorien je Bewegungspunkt",14));
@@ -3841,16 +4325,21 @@ public class MainActivity extends Activity {
     }));d.show();
   }
   private void addActivityDialog(){
+    addActivityDialog(null);
+  }
+  private void addActivityDialog(String preset){addActivityDialog(preset,"30");}
+  private void addActivityDialog(String preset,String presetMinutes){
     if(!profileReady()){new AlertDialog.Builder(this).setTitle("Bewegungsprofil fehlt")
       .setMessage("Bitte zuerst Alter, Größe, Gewicht und Referenzprofil hinterlegen.")
       .setPositiveButton("Profil öffnen",(d,w)->profileDialog()).setNegativeButton("Abbrechen",null).show();return;}
-    LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(20),dp(5),dp(20),dp(5));
+    LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(5),dp(20),dp(5));
     String[] types={"Gehen","Radfahren","Schwimmen","Laufen","Krafttraining","Yoga","Tanzen","Gartenarbeit","Andere Aktivität"};
     Spinner kind=new Spinner(this);kind.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,types));
+    if(preset!=null)for(int i=0;i<types.length;i++)if(types[i].equals(preset))kind.setSelection(i);
     box.addView(label("Sportart",14));box.addView(kind);
     Spinner intensity=new Spinner(this);intensity.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
         new String[]{"Locker","Mittel","Intensiv"}));box.addView(label("Intensität",14));box.addView(intensity);
-    EditText duration=edit("Minuten","30",2);
+    EditText duration=edit("Minuten",presetMinutes,2);
     box.addView(label("Trainingsdauer (Minuten)",14));box.addView(duration);
     EditText workoutSteps=edit("Workout-Schritte (optional)","",2);
     box.addView(label("Schritte dieser Einheit, falls im Tageszähler enthalten",12));box.addView(workoutSteps);
@@ -3915,6 +4404,7 @@ public class MainActivity extends Activity {
         payload.put(FitRocketFasting.KEY,FitRocketFasting.validated(new JSONObject(prefs.getString(FitRocketFasting.KEY,FitRocketFasting.empty().toString()))));
         payload.put("profileName",prefs.getString("profile_name",""));
         payload.put("appearance",prefs.getString(FitRocketTheme.KEY,FitRocketTheme.SYSTEM));
+        payload.put("galaxyMotion",prefs.getBoolean("galaxyMotion",true));
         payload.put("meals",new JSONArray(prefs.getString("meals","[]")));
         payload.put("weights",new JSONArray(prefs.getString("weights","[]")));
         payload.put("activities",new JSONArray(prefs.getString("activities","[]")));
@@ -4103,6 +4593,7 @@ public class MainActivity extends Activity {
                 .putString("aiPreferences",importedAiPreferences)
                 .putString("profile_name",restoredName)
                 .putString(FitRocketTheme.KEY,restoredAppearance)
+                .putBoolean("galaxyMotion",FitRocketBackupCheck.galaxyMotion(payload))
                 .putString("healthStepDays",healthSteps.toString())
                 .putString("healthIgnored",ignoredHealth.toString())
                 .putBoolean("healthStepsPreferred",payload.optBoolean("healthStepsPreferred",true))
@@ -4117,12 +4608,13 @@ public class MainActivity extends Activity {
               }
               if(importedWeightGoal>0)e.putString("weightGoal",String.valueOf(importedWeightGoal));
               else e.remove("weightGoal");
+              boolean changedAppearance=!restoredAppearance.equals(prefs.getString(FitRocketTheme.KEY,FitRocketTheme.SYSTEM));
               e.apply();budget=bb;weekly=importedWeekly;
               readArray("meals",meals);readArray("weights",weights);readArray("activities",activities);
               foods.clear();loadFoods();loadScannedFoods();loadAiFoods();loadRecipes();pruneRecipePhotos();
               FitRocketWaterReminder.schedule(this);
               FitRocketFastingReminder.dismiss(this);FitRocketFastingReminder.schedule(this);
-              history();msg("Backup importiert.");
+              if(changedAppearance){currentScreen="Tagebuch";recreate();}else history();msg("Backup importiert.");
             }catch(Exception e){msg("Import konnte nicht abgeschlossen werden.");}
           }).setNegativeButton("Abbrechen",null).show();
       }catch(Exception e){msg("Die Backup-Datei ist ungültig.");}

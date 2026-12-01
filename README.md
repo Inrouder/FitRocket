@@ -17,7 +17,15 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.18.5. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die technischen Dokumente sind Stand 28.10.2026.
+**Aktueller Quellcode:** v0.19.0. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.19.0 – Galaktik Dark
+
+- Neue native Oberfläche für Tagebuch, Suche, Kochbuch, KI, Fortschritt, Bewegung, Fasten, Pet, Profil und Sicherung: Indigo, Violett und Türkis, runde Karten, Nunito-Schrift und PNG-Pixelwelten mit skalierbaren Vektor-Icons.
+- Bewegtes Pet mit transparentem Astronautenhelm, Entwicklungsvorschau und kompakter Ausstattung; sanfte Animationen lassen sich unter **Profil** abschalten.
+- **Profil → Design / Thema** bietet weiterhin das bisherige helle/dunkle Design und die vor dem Update verwendete Darstellung. Mahlzeiten, Punkte, Rezepte, Fotos, Favoriten, Fastenzeiten, Pet und KI-Einrichtung werden weiterverwendet.
+- Vorherige Version gesichert: [Git-Tag](https://github.com/Inrouder/FitRocket/tree/backup-pre-galaktik-dark-2026-12-01), [APK v0.18.5](https://github.com/Inrouder/FitRocket/releases/tag/v0.18.5).
+- [Design, Daten und Rückweg](docs/GALAKTIK_DARK.md) · [Native Android-Vorschau](docs/design/galaktik-dark-native.png) · [Release-Notizen](docs/releases/v0.19.0.md).
 
 ## FitRocket v0.18.5 – Groq als KI-Alternative
 

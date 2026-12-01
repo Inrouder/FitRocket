@@ -15,6 +15,10 @@ public final class FitRocketPetScene {
     }
     private final Paint paint=new Paint();
     private final RectF destination=new RectF();
+    private final Paint glass=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF helmet=new RectF(),reflection=new RectF();
+    private final boolean galactic;
+    private final Bitmap galacticGarden;
     private static final class Atlas {
         final Bitmap bitmap;
         final Rect[] frames;
@@ -75,7 +79,7 @@ public final class FitRocketPetScene {
             for(double root:new double[]{-0.053,0,0.053})e.include((float)(Math.cos(root)*rx-Math.sin(root)*ry),(float)(Math.sin(root)*rx+Math.cos(root)*ry));
         }
     }
-    public FitRocketPetScene(Context c){load(c);paint.setAntiAlias(false);paint.setFilterBitmap(false);}
+    public FitRocketPetScene(Context c){load(c);galactic=FitRocketTheme.isGalactic(c);galacticGarden=galactic?FitRocketGalaxy.bitmap(c,"fitrocket_galaxy_garden"):null;paint.setAntiAlias(false);paint.setFilterBitmap(false);}
     private void draw(Canvas c,Bitmap b,Rect source,float x,float y,float width,float height){
         destination.set(x,y,x+width,y+height);c.drawBitmap(b,source,destination,paint);
     }
@@ -89,8 +93,9 @@ public final class FitRocketPetScene {
     public void draw(Canvas c,float w,float h,int stage,int mood,String head,String toy,FitRocketPetMotion.Frame motion){
         if(w<=0||h<=0)return;
         c.save();c.clipRect(0,0,w,h);
-        float ratio=Math.max(w/garden.getWidth(),h/garden.getHeight()),gw=garden.getWidth()*ratio,gh=garden.getHeight()*ratio;
-        draw(c,garden,null,(w-gw)/2,(h-gh)/2,gw,gh);
+        Bitmap backdrop=galacticGarden==null?garden:galacticGarden;
+        float ratio=Math.max(w/backdrop.getWidth(),h/backdrop.getHeight()),gw=backdrop.getWidth()*ratio,gh=backdrop.getHeight()*ratio;
+        draw(c,backdrop,null,(w-gw)*(galactic?.63f:.5f),(h-gh)/2,gw,gh);
         Atlas atlas=idle;int frame=mood*5+stage;FitRocketPetMotion.Pose rigPose=motion.pose;
         switch(motion.pose){
             case WALK:
@@ -105,11 +110,12 @@ public final class FitRocketPetScene {
         Rect source=atlas.frames[frame];int gearIndex=FitRocketPet.itemIndex(head);
         if(gearIndex<1||gearIndex>3)gearIndex=0;
         Envelope envelope=envelopes[stage][gearIndex];
-        float unit=Math.min(h*SIZE[stage],Math.min(w*0.85f/(2*Math.max(-envelope.left,envelope.right)),h*0.80f/-envelope.top));
+        float span=Math.max(-envelope.left,envelope.right)+(galactic?.16f:0);
+        float unit=Math.min(h*SIZE[stage],Math.min(w*0.85f/(2*span),h*0.80f/(-envelope.top+(galactic?.2f:0))));
         float scale=unit/atlas.heights[stage],bw=source.width()*scale,bh=source.height()*scale;
         FitRocketPetRig.Mount gear=null;
         if(gearIndex>0){Rect g=items.frames[gearIndex-1];gear=FitRocketPetRig.mount(stage,rigPose,motion.sprite,head,bw,bh,g.width()/(float)g.height());}
-        float extent=Math.max(-envelope.left,envelope.right)*unit;
+        float extent=span*unit;
         float padding=w*0.035f,minX=extent+padding,maxX=w-extent-padding;
         float center=minX+(maxX-minX)*motion.x,ground=h*0.91f-motion.bob*h;
         FitRocketPetRig.Head slot=FitRocketPetRig.head(stage,rigPose,motion.sprite);
@@ -131,6 +137,16 @@ public final class FitRocketPetScene {
             c.save();c.rotate(gear.angle,gear.pivotX,gear.pivotY);
             c.clipRect(gear.left+gear.width*.30f,gear.top,gear.left+gear.width*.70f,gear.top+gear.height*.32f);
             draw(c,items.bitmap,items.frames[gearIndex-1],gear.left,gear.top,gear.width,gear.height);c.restore();
+        }
+        if(galactic){
+            // Transparent vector glass follows the same anatomical slots as every raster pose.
+            // Existing headwear remains visible and moves inside the bubble.
+            float cx=-bw/2+bw*slot.x,eyes=-bh+bh*slot.eyesY,radius=bw*slot.width*.85f;
+            helmet.set(cx-radius,eyes-radius*1.1f,cx+radius,eyes+radius*.80f);
+            glass.setStyle(Paint.Style.FILL);glass.setColor(0x0d73baff);c.drawOval(helmet,glass);
+            glass.setStyle(Paint.Style.STROKE);glass.setStrokeWidth(Math.max(1.2f,unit*.016f));glass.setColor(0xc0a1eaff);c.drawOval(helmet,glass);
+            glass.setColor(0xe6edf8ff);glass.setStrokeWidth(Math.max(1.5f,unit*.022f));
+            reflection.set(helmet);reflection.inset(radius*.11f,radius*.11f);c.drawArc(reflection,207,43,false,glass);
         }
         if(motion.action==FitRocketPetMotion.Action.PET){
             float handWidth=bw*slot.width*0.85f,stroke=(float)Math.sin(motion.phase*Math.PI*8);
@@ -161,6 +177,17 @@ public final class FitRocketPetScene {
     public void drawItem(Canvas c,int itemIndex,float w,float h){
         if(itemIndex<1||itemIndex>5)return;Rect source=items.frames[itemIndex-1];float scale=Math.min(w/source.width(),h/source.height());
         draw(c,items.bitmap,source,(w-source.width()*scale)/2,(h-source.height()*scale)/2,source.width()*scale,source.height()*scale);
+    }
+    /** Raster growth preview with the same anatomical helmet placement as the live actor. */
+    public void drawStage(Canvas c,int stage,float w,float h){
+        Rect source=idle.frames[stage];float unit=Math.min(w*.82f/(source.width()/(float)idle.heights[stage]),h*.75f);
+        float bw=source.width()*unit/idle.heights[stage],bh=source.height()*unit/idle.heights[stage];
+        c.save();c.translate(w/2,h*.94f);draw(c,idle.bitmap,source,-bw/2,-bh,bw,bh);
+        if(galactic){FitRocketPetRig.Head slot=FitRocketPetRig.head(stage,FitRocketPetMotion.Pose.IDLE,0);
+            float cx=-bw/2+bw*slot.x,eyes=-bh+bh*slot.eyesY,radius=bw*slot.width*.85f;
+            Paint glass=new Paint(Paint.ANTI_ALIAS_FLAG);glass.setStyle(Paint.Style.STROKE);glass.setStrokeWidth(Math.max(1,w*.018f));glass.setColor(0xc0a1eaff);
+            c.drawOval(cx-radius,eyes-radius*1.1f,cx+radius,eyes+radius*.8f,glass);
+        }c.restore();
     }
     private static float clamp(float n,float a,float b){return Math.max(a,Math.min(b,n));}
     private static float mix(float a,float b,float p){return a+(b-a)*p;}

@@ -36,6 +36,7 @@ public final class HealthSync {
         public final Instant end;
         public final String title;
 
+        @androidx.annotation.RequiresApi(34)
         Workout(ExerciseSessionRecord r) {
             this.source = r.getMetadata().getDataOrigin().getPackageName();
             this.id = source + ":" + r.getMetadata().getId();
@@ -66,6 +67,7 @@ public final class HealthSync {
         void onFailure(String reason);
     }
 
+    @androidx.annotation.ChecksSdkIntAtLeast(api=34)
     public static boolean supported(Activity activity) {
         return Build.VERSION.SDK_INT >= 34 && activity.getSystemService(HealthConnectManager.class) != null;
     }
@@ -84,6 +86,7 @@ public final class HealthSync {
         return d.atStartOfDay(ZoneId.systemDefault()).toInstant();
     }
 
+    @androidx.annotation.RequiresApi(34)
     private static void readDay(Activity activity, HealthConnectManager manager, LocalDate monday, int index,
                                 LinkedHashMap<String, Integer> output, Callback callback) {
         if (index == 7) {
@@ -112,6 +115,7 @@ public final class HealthSync {
         }
     }
 
+    @androidx.annotation.RequiresApi(34)
     private static void readWorkouts(Activity activity, HealthConnectManager manager, LocalDate monday, long token,
                                      LinkedHashMap<String, Integer> steps, List<Workout> workouts, Callback callback) {
         TimeInstantRangeFilter window = new TimeInstantRangeFilter.Builder()

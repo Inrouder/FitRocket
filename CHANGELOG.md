@@ -1,5 +1,15 @@
 # FitRocket – Versionshinweise
 
+## 0.19.0 – Galaktik Dark
+
+- Native Weltraumoberfläche nach der ausgewählten 12-Ansichten-Vorlage, mit dunklem Indigo, Violett/Türkis, runden Karten, Nunito und einer kompakten, bei großer Schrift mehrzeiligen Navigation.
+- PNG-Sternenhimmel, Mondgarten, Sicherungsillustration und Lebensmittel-/Rezeptfotos; eigene Rezeptfotos haben Vorrang. Skalierbare Vektor-Icons, Punkteorbit, Fastenring und transparenter Pet-Helm.
+- Alle bisherigen Pfade weiter erreichbar: genaue Mengen/Portionen, Barcode, manuelle Erfassung, Rezeptbearbeitung/-import, Favoriten, KI-Anbieter/Modelle/Reserve, Bewegungseinstellungen, Health Connect, Updates und Sicherung.
+- Kompakte Pet-Aktionen, fünf Entwicklungsstufen und Accessoires; Pflege- und Futterregeln bleiben unverändert. Animationen beachten die neue Abschaltoption und die Android-Systemeinstellung.
+- Lebensmittel-/Rezeptdetails als Seiten; Eingaben bleiben beim Drehen erhalten. KI-Entwurf wird ohne Anfrage bei Anbieterwechsel behalten. Bewegungsauswahl und Dauer verwenden die bisherige Trainingsprüfung/Bestätigung.
+- Einmalige, rückgängig machbare Designumstellung; bisherige Darstellung gespeichert. Schema 7 bleibt gültig, optionaler Boolean `galaxyMotion` im Backup, alte Dateien standardmäßig mit aktivierten Animationen. Keine neue Punkte-, Katalog-, Rezept- oder Pet-Datenmigration.
+- Vorheriger Git-Stand und signierte APK v0.18.5 vor den Änderungen gesichert. Release 0.19.0 / Code 54, bestehende App-ID und Signierung.
+
 ## 0.18.5 – Groq als KI-Alternative und optionale Gemini-Reserve
 
 - Groq als eigener Anbieter mit GPT-OSS 20B (Standard) und 120B, getrennt verschlüsseltem Schlüssel, Anleitung und direktem Link zur Groq Console.
