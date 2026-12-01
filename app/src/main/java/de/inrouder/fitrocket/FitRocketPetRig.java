@@ -1,6 +1,6 @@
 package de.inrouder.fitrocket;
 
-/** Anatomical attachment slots relative to the visible sprite, shared by all outfits and movement frames. */
+/** Interaction targets for food/hand effects and the unequipped character’s glass helmet. */
 public final class FitRocketPetRig {
     // Slots measured on the visible PNG content: x, eye line, cranial width.
     private static final float[][][] IDLE={
@@ -27,13 +27,6 @@ public final class FitRocketPetRig {
         public final float x,eyesY,width,angle;
         Head(float x,float eyesY,float width,float angle){this.x=x;this.eyesY=eyesY;this.width=width;this.angle=angle;}
     }
-    public static final class Mount {
-        public final float left,top,width,height,pivotX,pivotY,angle;
-        public final boolean behind;
-        Mount(float left,float top,float width,float height,float x,float y,float angle,boolean behind){
-            this.left=left;this.top=top;this.width=width;this.height=height;this.pivotX=x;this.pivotY=y;this.angle=angle;this.behind=behind;
-        }
-    }
     private FitRocketPetRig(){}
     public static Head head(int stage,FitRocketPetMotion.Pose pose,int frame){
         if(stage<0||stage>4)throw new IllegalArgumentException("Unbekannte Entwicklungsstufe.");
@@ -46,16 +39,5 @@ public final class FitRocketPetRig {
             default:slot=IDLE[Math.floorMod(frame,5)][stage];break;
         }
         return new Head(slot[0],slot[1],slot[2],angle);
-    }
-    /** Ear headbands sit behind the face. Caps/crowns end above the eye line instead of covering it. */
-    public static Mount mount(int stage,FitRocketPetMotion.Pose pose,int frame,String item,float bodyWidth,float bodyHeight,float itemAspect){
-        if(bodyWidth<=0||bodyHeight<=0||!Float.isFinite(itemAspect)||itemAspect<=0)throw new IllegalArgumentException("Ungültige Pet-Proportionen.");
-        int index=FitRocketPet.itemIndex(item);if(index<1||index>3)return null;
-        Head head=head(stage,pose,frame);float cranialWidth=bodyWidth*head.width;
-        float x=-bodyWidth/2+bodyWidth*head.x,eyes=-bodyHeight+bodyHeight*head.eyesY;
-        boolean ears=index==1;float width=cranialWidth*(ears?2.10f:index==2?1.16f:1.02f),height=width/itemAspect;
-        float forehead=eyes-cranialWidth*(ears?0.38f:index==2?0.18f:0.22f);
-        float top=ears?forehead-height*0.20f:forehead-height;
-        return new Mount(x-width/2,top,width,height,x,forehead,head.angle,ears);
     }
 }

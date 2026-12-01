@@ -17,7 +17,15 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.19.1. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.19.2. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.19.2 – Pet-Outfits, Wochenblase und alle ZeroPoints
+
+- Neun eigene Pixel-Sprite-Sheets mit insgesamt 225 bereits angezogenen Pet-Bildern für Hundeohren, Kappe und Krone. Kein separat verrutschender Kopfschmuck mehr.
+- Echte verbleibende Wochenpunkte als sanft schwebende, antippbare Blase im Pet-Garten des Tagebuchs.
+- Nur der kleine Barcode-Scanner neben der Suche; vollständige scrollbare ZeroPoints-Produktliste mit Textfilter und Trefferzahl.
+- Keine Änderung an gespeicherten Mahlzeiten, Fotos, Pet-Spielständen, Punktformeln oder Backup-Schema.
+- [Release-Notizen](docs/releases/v0.19.2.md) · [Umsetzung und Prüfung](docs/PET_OUTFITS_AND_WEEK_BUBBLE.md).
 
 ## FitRocket v0.19.1 – Mehr Platz und korrigierte Gemüsebewertung
 
