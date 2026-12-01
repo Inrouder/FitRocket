@@ -17,7 +17,15 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.19.0. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.19.1. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.19.1 – Mehr Platz und korrigierte Gemüsebewertung
+
+- Mehr Abstand zwischen Feldern, Karten und Schaltflächen; Eingaben wachsen mit dem Inhalt. Dezente Lichtkanten und Schatten geben den Galaktik-Karten mehr Tiefe.
+- Einheitlich große Rezeptkarten mit reservierten Textbereichen; vollständige Titel stehen in den Details. Unlesbare Fotos erhalten eine Ersatzdarstellung, ohne gespeicherte Bilder zu entfernen.
+- Pet-Kopfschmuck folgt jetzt allen vier Laufbildern und den fünf Stimmungen; Helm und Zubehör passen sich den korrigierten Kopfpositionen an.
+- Bekannte naturbelassene Gemüsevarianten wie **Brokkoli (roh), rote Paprika und Karotte** werden auch ohne passende KI-ID auf vorhandene ZeroPoints-Einträge zurückgeführt. Öl, Soßen, Panade und unbekannte Mischgerichte bleiben separat bewertet.
+- [Release-Notizen](docs/releases/v0.19.1.md) · [Prüfung und Grenzen](docs/GALAKTIK_REFINEMENT.md).
 
 ## FitRocket v0.19.0 – Galaktik Dark
 

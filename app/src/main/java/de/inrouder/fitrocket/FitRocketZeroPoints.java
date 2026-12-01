@@ -21,6 +21,8 @@ public final class FitRocketZeroPoints {
         String value=folded(name);
         if(Double.isInfinite(totalFat))return null;
         if(TOMATO.matcher(value).matches())return TOMATOES;
+        String vegetable=FitRocketVegetables.catalogId(name);
+        if(vegetable!=null)return vegetable;
         Matcher match=COTTAGE_NAME.matcher(value);
         if(!match.matches())return null;
         double declared=Double.NaN;

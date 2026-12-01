@@ -87,7 +87,7 @@ Die KI gibt für jede Zutat Name, Masse in Gramm, Kalorien, gesättigte Fettsäu
 
 Anschließend berechnet allein der unveränderte lokale FitRocket-Algorithmus die Punkte aus den Mengen und Nährwerten (siehe Abschnitt 1). Bei Rezepten wird die Menge je Zutat durch die Anzahl Portionen geteilt und dann bewertet. Der Gesamtscore einer Portion ist die Summe der gerundeten Einzelzutaten-Scores.
 
-ZeroPoint-Status wird nur angewandt, wenn **exakte ID UND exakter normalisierter Name** zu einem vorhandenen `basic`-Eintrag passen. Die KI kann den Status also nicht allein durch Text oder Punkteangaben vergeben. Bei `nutrition`-Katalogtreffern gelten die lokal hinterlegten Nährwerte, nicht die Modellschätzung.
+Eine von der KI angegebene Katalog-ID wird nur bei **exakter ID UND exaktem normalisiertem Namen** akzeptiert. Zusätzlich werden Namen lokal exakt und über ausdrücklich freigegebene Vollnamen-Synonyme für Naturprodukte auf vorhandene `basic`-Einträge aufgelöst (ab v0.19.1 auch bekannte Gemüsevarianten und begrenzte harmlose Roh-/Garhinweise). Es gibt keine freie Teilwortsuche. Die KI kann den Status also nicht allein durch Text oder Punkteangaben vergeben. Bei `nutrition`-Katalogtreffern gelten die lokal hinterlegten Nährwerte, nicht die Modellschätzung.
 
 Nutzerinnen und Nutzer können vor der Übernahme Zutaten entfernen, hinzufügen und Nährwerte ändern. Geschätzte Werte und daraus abgeleitete FitRocket-Punkte haben keine Garantie auf Übereinstimmung mit der tatsächlichen Mahlzeit. Insbesondere Speiseöl, Dressings und zusätzliches Fett müssen vollständig erfasst werden.
 

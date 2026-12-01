@@ -35,7 +35,7 @@ public final class FitRocketFastingUi {
     private void bind(Runnable callback){update=callback;handler.removeCallbacks(tick);tick.run();}
     private int dp(float value){return (int)(value*activity.getResources().getDisplayMetrics().density+0.5f);}
     private int accent(){return FitRocketTheme.accent(activity);}
-    private LinearLayout column(){LinearLayout l=new LinearLayout(activity);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private LinearLayout column(){LinearLayout l=FitRocketTheme.isGalactic(activity)?new FitRocketGalaxy.Column(activity,8):new LinearLayout(activity);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(String value,int size){
         TextView t=new TextView(activity);t.setText(value);t.setTextSize(size);t.setTextColor(FitRocketTheme.text(activity));
@@ -45,7 +45,7 @@ public final class FitRocketFastingUi {
     private TextView caption(String value){TextView t=text(value,13);t.setTextColor(FitRocketTheme.secondary(activity));return t;}
     private LinearLayout card(){
         LinearLayout c=column();c.setPadding(dp(14),dp(13),dp(14),dp(13));
-        c.setBackground(FitRocketTheme.isGalactic(activity)?FitRocketGalaxy.surface(activity,20):shape(FitRocketTheme.surface(activity),24));c.setElevation(FitRocketTheme.isGalactic(activity)?0:dp(6));
+        c.setBackground(FitRocketTheme.isGalactic(activity)?FitRocketGalaxy.surface(activity,20):shape(FitRocketTheme.surface(activity),24));if(FitRocketTheme.isGalactic(activity))FitRocketGalaxy.depth(c,true);else c.setElevation(dp(6));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,0,0,dp(11));c.setLayoutParams(lp);return c;
     }
     private Button button(String title,Runnable action){
@@ -130,7 +130,7 @@ public final class FitRocketFastingUi {
                 progress.setMax(1000);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent()));
                 progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(FitRocketTheme.divider(activity)));
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(18));p.setMargins(dp(5),dp(18),dp(5),dp(14));if(!galaxy)timer.addView(progress,p);
-                LinearLayout times=new LinearLayout(activity);times.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout times=FitRocketTheme.isGalactic(activity)?new FitRocketGalaxy.Row(activity):new LinearLayout(activity);times.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout begun=column(),goal=column();
                 begun.setPadding(0,0,dp(6),0);goal.setPadding(dp(6),0,0,0);
                 begun.addView(caption("Begonnen"));begun.addView(text(date(active.optLong("start")),16));

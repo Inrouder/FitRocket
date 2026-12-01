@@ -64,7 +64,7 @@ public final class FitRocketPetScene {
             include(result,-width/2,-height,width,height,0,0,0);
             if(gear>0){
                 Rect item=items.frames[gear-1];String name=gear==1?"dog_ears":gear==2?"rocket_cap":"star_crown";
-                FitRocketPetRig.Mount mount=FitRocketPetRig.mount(stage,pose,row%2,name,width,height,item.width()/(float)item.height());
+                FitRocketPetRig.Mount mount=FitRocketPetRig.mount(stage,pose,row,name,width,height,item.width()/(float)item.height());
                 include(result,mount.left,mount.top,mount.width,mount.height,mount.pivotX,mount.pivotY,mount.angle);
             }
         }
@@ -107,6 +107,7 @@ public final class FitRocketPetScene {
             case PETTED:atlas=actions;frame=(4+motion.sprite%2)*5+stage;break;
             default:break;
         }
+        int rigFrame=rigPose==FitRocketPetMotion.Pose.IDLE?mood:motion.sprite;
         Rect source=atlas.frames[frame];int gearIndex=FitRocketPet.itemIndex(head);
         if(gearIndex<1||gearIndex>3)gearIndex=0;
         Envelope envelope=envelopes[stage][gearIndex];
@@ -114,11 +115,11 @@ public final class FitRocketPetScene {
         float unit=Math.min(h*SIZE[stage],Math.min(w*0.85f/(2*span),h*0.80f/(-envelope.top+(galactic?.2f:0))));
         float scale=unit/atlas.heights[stage],bw=source.width()*scale,bh=source.height()*scale;
         FitRocketPetRig.Mount gear=null;
-        if(gearIndex>0){Rect g=items.frames[gearIndex-1];gear=FitRocketPetRig.mount(stage,rigPose,motion.sprite,head,bw,bh,g.width()/(float)g.height());}
+        if(gearIndex>0){Rect g=items.frames[gearIndex-1];gear=FitRocketPetRig.mount(stage,rigPose,rigFrame,head,bw,bh,g.width()/(float)g.height());}
         float extent=span*unit;
         float padding=w*0.035f,minX=extent+padding,maxX=w-extent-padding;
         float center=minX+(maxX-minX)*motion.x,ground=h*0.91f-motion.bob*h;
-        FitRocketPetRig.Head slot=FitRocketPetRig.head(stage,rigPose,motion.sprite);
+        FitRocketPetRig.Head slot=FitRocketPetRig.head(stage,rigPose,rigFrame);
         float mouthLocalX=-bw/2+bw*slot.x+bw*slot.width*0.13f;
         float mouthLocalY=-bh+bh*slot.eyesY+bw*slot.width*0.40f;
         float angle=(float)Math.toRadians(motion.tilt);
@@ -142,7 +143,7 @@ public final class FitRocketPetScene {
             // Transparent vector glass follows the same anatomical slots as every raster pose.
             // Existing headwear remains visible and moves inside the bubble.
             float cx=-bw/2+bw*slot.x,eyes=-bh+bh*slot.eyesY,radius=bw*slot.width*.85f;
-            helmet.set(cx-radius,eyes-radius*1.1f,cx+radius,eyes+radius*.80f);
+            helmet.set(cx-radius,Math.min(eyes-radius*1.1f,gear==null?eyes-radius*1.1f:gear.top-bw*slot.width*.07f),cx+radius,eyes+radius*.80f);
             glass.setStyle(Paint.Style.FILL);glass.setColor(0x0d73baff);c.drawOval(helmet,glass);
             glass.setStyle(Paint.Style.STROKE);glass.setStrokeWidth(Math.max(1.2f,unit*.016f));glass.setColor(0xc0a1eaff);c.drawOval(helmet,glass);
             glass.setColor(0xe6edf8ff);glass.setStrokeWidth(Math.max(1.5f,unit*.022f));

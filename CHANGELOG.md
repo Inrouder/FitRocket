@@ -1,5 +1,14 @@
 # FitRocket – Versionshinweise
 
+## 0.19.1 – Abstände, einheitliche Rezeptkarten, Pet und Gemüse
+
+- Native Galaktik-Layouts verwenden echte Außenabstände und inhaltsabhängige Mindesthöhen, einschließlich Eingabeformularen, Schrittsteuerungen und Pet-Aktionen. Punkteorbit und Garten überlappen sich nicht mehr.
+- Rezeptbilder haben einheitliche Abmessungen, Titel zwei reservierte Zeilen und Metadaten einen einheitlichen Bereich. Lange Titel werden mit Auslassung angezeigt und bleiben in den Details vollständig zugänglich. Unlesbare eigene Fotos werden nicht als leere Bildfläche angezeigt; Originaldaten bleiben gespeichert.
+- Dezente Farbverläufe, Lichtkanten, Schatten und Orbit-Leuchten; klassische Designs weiter verfügbar.
+- Kopfanker aus dem sichtbaren PNG-Inhalt für jede Laufphase, Stimmung und Interaktionspose neu kalibriert; Krone/Mütze höher und proportionaler, Helm umfasst Kopfschmuck. Spielstände, Ausstattung und Futterregeln bleiben unverändert.
+- Strenge Vollnamen-Zuordnung bekannter Gemüse-Synonyme und harmloser Roh-/Garhinweise auf bestehende ZeroPoints-IDs. Keine Teilworterkennung für Öl, Soßen, Panade, Säfte oder unbekannte Mischgerichte. KI-Vorschau, neue Lebensmittel, gespeicherte Rezeptzutaten und erneutes Buchen verwenden dieselbe lokale Regel; explizite Rezept-Overrides bleiben lokal.
+- Keine Bestands- oder Backup-Schema-Migration; historische Tagebuchpunkte bleiben bis zur ausdrücklichen Korrektur erhalten. Release 0.19.1 / Code 55, bestehende App-ID und Signierung.
+
 ## 0.19.0 – Galaktik Dark
 
 - Native Weltraumoberfläche nach der ausgewählten 12-Ansichten-Vorlage, mit dunklem Indigo, Violett/Türkis, runden Karten, Nunito und einer kompakten, bei großer Schrift mehrzeiligen Navigation.
