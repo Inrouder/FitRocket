@@ -17,7 +17,11 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.19.2. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.19.3. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.19.3 – Schnell hinzufügen direkt oben
+
+„Etwas Leckeres eintragen“ steht im Galaktik-Tagebuch jetzt direkt unter der Begrüßung, vor dem Pet-Garten. Die Lebensmittelsuche ist ohne Scrollen erreichbar; das gewählte Tagebuchdatum bleibt erhalten. [Release-Notizen](docs/releases/v0.19.3.md).
 
 ## FitRocket v0.19.2 – Pet-Outfits, Wochenblase und alle ZeroPoints
 

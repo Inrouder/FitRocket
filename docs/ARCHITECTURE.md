@@ -157,3 +157,7 @@ Native Spalten/Zeilen steuern Abstände und inhaltsabhängige Höhen; Rezeptkart
 ## Angepasste Pet-Sprite-Sheets und Wochenblase (v0.19.2)
 
 `FitRocketPetScene` wählt für Hundeohren, Raketen-Kappe und Sternenkrone jeweils eigene vollständige Raster-Outfits für alle Stufen, Stimmungen und Aktionsphasen. Die PNG-Frame-Grenzen liegen im Bundle `pet_outfits.json`; Kopfschmuck wird nicht mehr separat montiert. `FitRocketWeekBubble` stellt im Galaktik-Garten das bestehende echte Wochenkonto dar und pausiert seine Animation beim Verlassen der Seite. Die ZeroPoints-Suche zeigt alle verfügbaren Treffer und eine vertikale Scrollleiste; nur die allgemeine Vorschau bleibt begrenzt. Kein neues Persistenzfeld oder Backup-Schema. [Details](PET_OUTFITS_AND_WEEK_BUBBLE.md).
+
+## Tagebuch-Schnellzugriff (v0.19.3)
+
+`MainActivity.galaxyHistory` fügt die bestehende Schaltfläche „Etwas Leckeres eintragen“ direkt nach der Seitenbegrüßung und vor dem Pet-Garten ein. Der vorhandene `searchScreen`-Pfad und das gewählte Tagebuchdatum bleiben erhalten; keine neuen Speicherfelder. Die klassische Darstellung bleibt unverändert.

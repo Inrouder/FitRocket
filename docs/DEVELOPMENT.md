@@ -77,3 +77,7 @@ Die Logiktests prüfen rückwirkenden Start, frühere/spätere Startkorrektur mi
 ### Eigene Outfit-Atlanten und Wochenblase (v0.19.2)
 
 `FitRocketPetArtTest` prüft neun eigene transparente Outfit-Atlanten und sämtliche 225 Frame-Rechtecke aus `pet_outfits.json`. `FitRocketPetRigTest` prüft jetzt nur noch Interaktionsziele; separate Accessoire-Montagen existieren nicht mehr. Die nativen Kontaktbögen `galactic-dressed-all-frames-*.png` enthalten alle fünf Stimmungen, vier Laufbilder und sechs Interaktionsbilder in fünf Entwicklungsstufen für jedes Outfit; `galactic-refined-walk-*.png` ergänzt beide Laufrichtungen. `FitRocketGalacticUiTest` prüft die vollständige ZeroPoints-Liste inklusive letztem Eintrag und Textfilter, genau einen kleinen Barcode-Zugang, die tatsächlichen Wochenpunkte samt Konto-Link sowie große Schrift und Animation/Lifecycle. `galactic-week-bubble*.png` und `galactic-zero-points.png` visuell prüfen. [Verhalten und Datenvertrag](PET_OUTFITS_AND_WEEK_BUBBLE.md).
+
+### Schneller Tagebuch-Einstieg (v0.19.3)
+
+Die bestehenden Galaktik-UI-Tests prüfen die vollständige Sichtbarkeit von „Etwas Leckeres eintragen“ ohne Scrollen bei Systemschrift 2 sowie eine echte Lebensmittelbuchung über diese Schaltfläche. Die nativen Tagebuch-Renderings zeigen den neuen Platz unter der Begrüßung; keine Änderung am Datenformat.
