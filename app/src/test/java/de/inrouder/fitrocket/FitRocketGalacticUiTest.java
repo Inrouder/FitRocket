@@ -119,7 +119,7 @@ public class FitRocketGalacticUiTest {
         prefs.edit().putString("appearance","light").commit();FitRocketTheme.installGalactic(activity);assertFalse(FitRocketTheme.isGalactic(activity));
     }
     @Test public void zeroPointFoodCanStillBeBookedAtTenKilograms()throws Exception {
-        start();JSONObject food=item("foods","FRZERO001");String before=food.toString();invoke("foodDialog",food);
+        start();JSONObject food=item("foods","FRZERO001");String before=food.toString();click("Etwas Leckeres eintragen");click("Cocktailtomaten");
         EditText quantity=input(root(),"Menge in g");assertNotNull(quantity);quantity.setText("10000");idle();click("Eintragen");
         JSONArray meals=new JSONArray(prefs.getString("meals","[]"));assertEquals(3,meals.length());JSONObject last=meals.getJSONObject(2);
         assertEquals(0,last.getDouble("points"),0);assertEquals("FRZERO001",last.getString("foodId"));assertEquals(before,food.toString());
@@ -144,6 +144,9 @@ public class FitRocketGalacticUiTest {
             View label=find(root(),name);assertNotNull(label);assertTrue(label.getHeight()>0);
             ViewGroup content=activity.findViewById(android.R.id.content);Rect bounds=new Rect(0,0,label.getWidth(),label.getHeight());content.offsetDescendantRectToMyCoords(label,bounds);assertTrue(name,bounds.top>=0&&bounds.bottom<=content.getHeight());
         }
+        View quickAdd=find(root(),"Etwas Leckeres eintragen");assertNotNull(quickAdd);
+        ScrollView scroll=(ScrollView)quickAdd.getParent().getParent();Rect visible=new Rect();assertTrue(quickAdd.getLocalVisibleRect(visible));
+        assertEquals(quickAdd.getHeight(),visible.height());assertEquals(0,scroll.getScrollY());
         TextView caption=(TextView)find(root(),"Punkte übrig");assertNotNull(caption);assertEquals(1,caption.getLineCount());assertTrue(caption.getBottom()<=((View)caption.getParent()).getHeight());
     }
     @Test public void foodQuantityAndBookingGroupSurviveRecreation()throws Exception {

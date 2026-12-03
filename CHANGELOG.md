@@ -1,5 +1,11 @@
 # FitRocket – Versionshinweise
 
+## 0.19.3 – Schnell hinzufügen oben im Tagebuch
+
+- „Etwas Leckeres eintragen“ im Galaktik-Tagebuch direkt unter die Begrüßung und vor den Pet-Garten verschoben. Nur eine Schaltfläche, gleicher Stil und bestehender Erfassungsweg mit gewähltem Tagebuchdatum.
+- Keine Daten-/Backup-Migration oder Änderung an Punkteberechnung, Mahlzeiten, Pet oder Fasten. Versionscode 57.
+- [Release-Notizen](docs/releases/v0.19.3.md).
+
 ## 0.19.2 – Angepasste Pet-Sprite-Sheets, Wochenblase und ZeroPoints-Liste
 
 - Hundeohren, Raketen-Kappe und Sternenkrone erhalten jeweils eigene vollständige Rasterfiguren für fünf Stufen, fünf Stimmungen, vier Laufphasen und sechs Interaktionsbilder: 75 Frames pro Accessoire. Helm und Kopfschmuck sind Teil der Figur; explizite Frame-Grenzen verhindern abgeschnittene Spielposen. Getrennte Accessoire-Montagen entfallen.

@@ -1456,6 +1456,7 @@ public class MainActivity extends Activity {
   private void galaxyHistory(){
     bookingDate=null;bookingGroup=null;bookingReturn=null;shell("Tagebuch");glass=null;
     String date=diaryDate.toString();boolean today=diaryDate.equals(LocalDate.now());double consumed=used(date);
+    Button add=button("Etwas Leckeres eintragen");FitRocketGalaxy.icon(add,"plus",ink(),18);FitRocketGalaxy.styleButton(add,true);page.addView(add,new LinearLayout.LayoutParams(-1,galaxyControl(47)));add.setOnClickListener(v->searchScreen());
     FrameLayout hero=new FrameLayout(this);hero.setTag("galaxy-diary-hero");
     JSONObject state;try{state=new JSONObject(prefs.getString(FitRocketPet.KEY,"{}"));}catch(Exception e){state=new JSONObject();}
     int stage=0,mood=0;String head="none",toy="ball";
@@ -1483,7 +1484,6 @@ public class MainActivity extends Activity {
     page.addView(waterCard(date));if(today)page.addView(fastingUi.compact(()->fastingScreen()));
     TextView heading=label("Mahlzeiten heute",16);heading.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);page.addView(heading);
     LinearLayout mealCard=card(Color.WHITE);dayMealGroups(mealCard,date);page.addView(mealCard);
-    Button add=button("Etwas Leckeres eintragen");FitRocketGalaxy.icon(add,"plus",ink(),18);FitRocketGalaxy.styleButton(add,true);page.addView(add,new LinearLayout.LayoutParams(-1,galaxyControl(47)));add.setOnClickListener(v->searchScreen());
     LinearLayout shortcuts=card(Color.WHITE);action(shortcuts,"★ Favoriten",()->favoritesScreen());action(shortcuts,"✏️ Spontanes Lebensmittel · Punkte selbst eingeben",()->quickMealDialog());
     action(shortcuts,"Wochenkonto · "+pt(availableWeek())+" P",()->activityPage());page.addView(shortcuts);
   }
