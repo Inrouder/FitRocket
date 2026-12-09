@@ -15,6 +15,13 @@ public final class FitRocketBackupCheck {
   return Double.isFinite(points) && points>=0 && points<=3000
     && Math.abs(points*10-Math.rint(points*10))<0.0001;
  }
+ public static JSONObject challenges(JSONObject root){
+  if(!root.has(FitRocketChallenges.KEY)){
+   if(root.optInt("schemaVersion",0)>=8)throw new IllegalArgumentException("Challenge-Daten fehlen im Backup.");
+   return FitRocketChallenges.empty();
+  }
+  return FitRocketChallenges.validated(root.optJSONObject(FitRocketChallenges.KEY));
+ }
  public static JSONObject pet(JSONObject root){
   if(!root.has(FitRocketPet.KEY))return FitRocketPet.empty();
   return FitRocketPet.validated(root.optJSONObject(FitRocketPet.KEY));
@@ -38,10 +45,11 @@ public final class FitRocketBackupCheck {
  public static String preview(JSONObject root){
   if(root==null)throw new IllegalArgumentException("Leeres Backup");
   int schema=root.optInt("schemaVersion",-1);
-  if(schema<1||schema>7)throw new IllegalArgumentException("Nicht unterstützte Backup-Version: "+schema);
+  if(schema<1||schema>8)throw new IllegalArgumentException("Nicht unterstützte Backup-Version: "+schema);
   JSONObject fasting=fasting(root),pet=pet(root);boolean rollover=rolloverEnabled(root);
   fastingReminderEnabled(root);
   galaxyMotion(root);
+  JSONObject challenges=challenges(root);
   JSONArray meals=root.optJSONArray("meals"),weights=root.optJSONArray("weights");
   if(meals==null||weights==null)throw new IllegalArgumentException("Mahlzeiten oder Gewichte fehlen");
   if(meals.length()>50000||weights.length()>50000)throw new IllegalArgumentException("Zu viele Einträge");
@@ -80,6 +88,7 @@ public final class FitRocketBackupCheck {
    "\nFastenzeiten: "+fasting.optJSONArray("history").length()+(fasting.has("active")?" + laufendes Fasten":"")+
    "\nPunkteübernahme: "+(rollover?"An":"Aus")+
    "\nPet: "+(pet.length()==0?"Nicht adoptiert":pet.optString("name")+" · Stufe "+(FitRocketPet.stage(pet)+1))+
+   "\nMedaillen: "+challenges.optJSONObject("unlocked").length()+" / 27"+
    "\nFasten-Benachrichtigung: "+(fastingReminderEnabled(root)?"An":"Aus")+
    "\nAlle geprüften Tagebuch-Einträge sind gültig.";
  }

@@ -38,6 +38,8 @@ public class FitRocketNavigationTest {
     }
 
     @Test public void progressAndProfileKeepTheirOwnTabs() {
+        assertEquals(3, FitRocketNavigation.selectedTab("Challenges"));
+        assertEquals(3, FitRocketNavigation.selectedTab("Medaillen-Archiv"));
         assertEquals(3, FitRocketNavigation.selectedTab("Fortschritt"));
         assertEquals(3, FitRocketNavigation.selectedTab("Gewicht"));
         assertEquals(3, FitRocketNavigation.selectedTab("Aktivität"));

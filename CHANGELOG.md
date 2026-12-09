@@ -1,5 +1,13 @@
 # FitRocket – Versionshinweise
 
+## 0.20.0 – Challenges und 27 Maskottchen-Medaillen
+
+- Drei gestartete Challenges (Low Carb, Wasser, No Sugar) mit 7/14/30 Tagen, Bronze/Silber/Gold, Tageskalender, Korrektur und Neustart. Wasserziel beim Start festgehalten; Low Carb und ohne zugesetzten Zucker sind ausdrücklich eigene Tagesbestätigungen.
+- 18 zusätzliche Erfolge aus vorhandenen Tagebuch-, Trainings-, Kochbuch-, Favoriten- und Pet-Daten: insgesamt 27 dauerhaft sammelbare Medaillen. Neue Pixel-Illustrationen, Archivfilter, Detailansichten und Neu-Status.
+- Fortschritt-, Profil- und Tagebuch-Zugänge; Navigation und große Schrift für beide Themes. Keine zusätzlichen Ernährungs-/Wochen-/Pet-Punkte.
+- Neues optionales Challenge-JSON und Backup-Schema 8. Alte Formate 1–7 importierbar; vollständiger Import ersetzt auch Challenges/Orden. Schema 8 wird von früheren App-Versionen nicht unterstützt. Bestehende Daten und Punktregeln unverändert. Versionscode 58.
+- [Regeln, alle Orden und Prüfungen](docs/CHALLENGES.md).
+
 ## 0.19.3 – Schnell hinzufügen oben im Tagebuch
 
 - „Etwas Leckeres eintragen“ im Galaktik-Tagebuch direkt unter die Begrüßung und vor den Pet-Garten verschoben. Nur eine Schaltfläche, gleicher Stil und bestehender Erfassungsweg mit gewähltem Tagebuchdatum.

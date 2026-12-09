@@ -81,3 +81,7 @@ Die Logiktests prüfen rückwirkenden Start, frühere/spätere Startkorrektur mi
 ### Schneller Tagebuch-Einstieg (v0.19.3)
 
 Die bestehenden Galaktik-UI-Tests prüfen die vollständige Sichtbarkeit von „Etwas Leckeres eintragen“ ohne Scrollen bei Systemschrift 2 sowie eine echte Lebensmittelbuchung über diese Schaltfläche. Die nativen Tagebuch-Renderings zeigen den neuen Platz unter der Begrüßung; keine Änderung am Datenformat.
+
+### Challenges und Medaillen (v0.20.0)
+
+`FitRocketChallengesTest` prüft alle 27 Definitionen, 7/14/30-Meilensteine, ausdrücklichen Start, Kalendergrenzen/Lücken, nur eine Bestätigung pro Tag, Wasserziel-Snapshots, Trainingsserien, permanente Freischaltungen, unbekannte Metadaten und Backup-Formate. `FitRocketChallengeUiTest` verwendet native Dialoge und prüft Bestätigung/Abbruch/Korrektur, Rotation, Archivfilter, „Neu“, Kopf-/Zurück-Navigation, API 26 klassisch sowie Schriftfaktor 2. Alle Kalenderzeilen müssen mindestens 52 dp hoch bleiben; leere Restplätze dürfen Zeilen nicht auf 1 px zusammendrücken. Die letzte ungerade Archivkarte muss dieselbe Höhe wie die übrigen haben. Der vorhandene Backup-Roundtrip prüft zusätzlich Schema 8, eine aktive No-Sugar-Challenge und Orden zusammen mit Fotos/Pet/Fasten. Grafiken/Ansichten: `medals-all-27.png`, `medals-archive.png`, `challenges-home.png`, `challenges-active.png` sowie große-Schrift-/klassische Varianten im CI-Vorschauartefakt. [Regeln und Datenvertrag](CHALLENGES.md).
