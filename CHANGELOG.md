@@ -1,5 +1,12 @@
 # FitRocket – Versionshinweise
 
+## 0.20.1 – Raffinierten Zucker bei No Sugar prüfen
+
+- Lokale Hinweise für neue Essensbuchungen während einer gestarteten No-Sugar-Challenge. Zutatenlisten aus Barcode-Produkten, Rezept- und KI-Zutaten haben Vorrang; Namen ohne Zutaten liefern nur vorsichtige Hinweise.
+- Fruchtzucker und natürlicher Milchzucker erlaubt, kein Verstoß allein durch Zucker-Nährwerte. „Nee, stimmt gar nicht“ ignoriert den Verdacht für diesen Eintrag; nur ausdrückliches Bestätigen beendet No Sugar. Andere Challenges, verdiente Orden und gebuchte Punkte bleiben erhalten.
+- Offene Hinweise bleiben bei App-Neustart/Rotation erhalten. Eigene Durchlaufkennungen verhindern, dass alte Hinweise eine neu gestartete Challenge beenden. Atomare Speicherung von Entscheidung und Challenge, optionale Metadaten im bestehenden Backup-Format 8. Versionscode 59.
+- [Details](docs/CHALLENGES.md) · [Release-Notizen](docs/releases/v0.20.1.md).
+
 ## 0.20.0 – Challenges und 27 Maskottchen-Medaillen
 
 - Drei gestartete Challenges (Low Carb, Wasser, No Sugar) mit 7/14/30 Tagen, Bronze/Silber/Gold, Tageskalender, Korrektur und Neustart. Wasserziel beim Start festgehalten; Low Carb und ohne zugesetzten Zucker sind ausdrücklich eigene Tagesbestätigungen.

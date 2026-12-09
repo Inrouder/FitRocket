@@ -18,13 +18,17 @@ public final class FitRocketProductLookup {
     }
 
     public static final class Product {
-        public final String code,name,brand,quantity;
+        public final String code,name,brand,quantity,ingredients;
         public final Double kcal,saturated,sugar,protein,fat;
 
         public Product(String code,String name,String brand,String quantity,Double kcal,Double saturated,Double sugar,Double protein){
             this(code,name,brand,quantity,kcal,saturated,sugar,protein,null);
         }
         public Product(String code,String name,String brand,String quantity,Double kcal,Double saturated,Double sugar,Double protein,Double fat){
+            this(code,name,brand,quantity,kcal,saturated,sugar,protein,fat,"");
+        }
+        public Product(String code,String name,String brand,String quantity,Double kcal,Double saturated,Double sugar,Double protein,Double fat,String ingredients){
+            this.ingredients=ingredientText(ingredients);
             this.fat=fat;
             this.code=code;this.name=name;this.brand=brand;this.quantity=quantity;
             this.kcal=kcal;this.saturated=saturated;this.sugar=sugar;this.protein=protein;
@@ -54,6 +58,7 @@ public final class FitRocketProductLookup {
             f.put("nutrition",n);f.put("estimatedPoints100",points(100));
             f.put("notes","Nährwerte aus Open Food Facts bzw. von dir ergänzt. Verpackung bitte prüfen.");
             f.put("source","Open Food Facts");
+            if(!ingredients.isEmpty())f.put("ingredientsText",ingredients);
             return FitRocketZeroPoints.apply(f);
         }
     }
@@ -67,6 +72,7 @@ public final class FitRocketProductLookup {
         String clean=value.trim().replaceAll("[\\p{Cntrl}]"," ");
         return clean.length()>140?clean.substring(0,140):clean;
     }
+    private static String ingredientText(String value){if(value==null)return "";String clean=value.trim().replaceAll("[\\p{Cntrl}]"," ");return clean.substring(0,Math.min(clean.length(),6000));}
 
     private static Double nutrient(JSONObject n,String key){
         if(n==null||!n.has(key)||n.isNull(key))return null;
@@ -89,9 +95,10 @@ public final class FitRocketProductLookup {
         String name=product.optString("product_name_de","");
         if(name.trim().isEmpty())name=product.optString("product_name","");
         if(name.trim().isEmpty())name="Produkt "+barcode;
+        String ingredients=product.optString("ingredients_text_de","");if(ingredients.trim().isEmpty())ingredients=product.optString("ingredients_text","");
         return new Product(barcode,safe(name),safe(product.optString("brands","")),
             safe(product.optString("quantity","")),kcal,
-            nutrient(n,"saturated-fat_100g"),nutrient(n,"sugars_100g"),nutrient(n,"proteins_100g"),nutrient(n,"fat_100g"));
+            nutrient(n,"saturated-fat_100g"),nutrient(n,"sugars_100g"),nutrient(n,"proteins_100g"),nutrient(n,"fat_100g"),ingredients);
     }
 
     public static void lookup(Activity activity,String barcode,Callback callback){
@@ -100,7 +107,7 @@ public final class FitRocketProductLookup {
             HttpURLConnection connection=null;
             try{
                 URL url=new URL("https://world.openfoodfacts.org/api/v3/product/"+barcode+
-                    "?fields=code,product_name,product_name_de,brands,quantity,nutriments&lc=de");
+                    "?fields=code,product_name,product_name_de,brands,quantity,nutriments,ingredients_text_de,ingredients_text&lc=de");
                 connection=(HttpURLConnection)url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(8000);connection.setReadTimeout(8000);

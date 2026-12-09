@@ -60,6 +60,7 @@ public final class FitRocketChallenges {
             if(runs.length()>3||best.length()>3||awards.length()>MEDALS.size())throw new IllegalArgumentException("Zu viele Challenge-Daten.");
             for(Iterator<String> it=runs.keys();it.hasNext();){
                 String key=it.next();type(key);JSONObject run=runs.getJSONObject(key);LocalDate start=date(run.getString("start"));
+                if(run.has("instanceId")){String id=run.getString("instanceId");if(!UUID.fromString(id).toString().equals(id))throw new IllegalArgumentException("Ungültige Challenge-Kennung.");}
                 int days=integer(run,"days",7,30);if(days!=7&&days!=14&&days!=30)throw new IllegalArgumentException("Ungültige Challenge-Dauer.");
                 int ml=integer(run,"waterMl",0,6000);if("water".equals(key)?ml<250||ml%250!=0:ml!=0)throw new IllegalArgumentException("Ungültiges Challenge-Trinkziel.");
                 JSONObject checks=run.getJSONObject("checks");if(checks.length()>days||("water".equals(key)&&checks.length()>0))throw new IllegalArgumentException("Ungültige Tagesbestätigungen.");
@@ -72,7 +73,7 @@ public final class FitRocketChallenges {
     }
     public static JSONObject start(JSONObject source,String type,int days,int waterMl,LocalDate today){
         type(type);date(today.toString());JSONObject state=validated(source);
-        try{state.getJSONObject("runs").put(type,new JSONObject().put("start",today.toString()).put("days",days).put("waterMl","water".equals(type)?waterMl:0).put("checks",new JSONObject()));return validated(state);}catch(JSONException e){throw new IllegalArgumentException(e);}
+        try{state.getJSONObject("runs").put(type,new JSONObject().put("start",today.toString()).put("days",days).put("waterMl","water".equals(type)?waterMl:0).put("checks",new JSONObject()).put("instanceId",UUID.randomUUID().toString()));return validated(state);}catch(JSONException e){throw new IllegalArgumentException(e);}
     }
     public static JSONObject check(JSONObject source,String type,LocalDate day,boolean success,LocalDate today){
         type(type);if("water".equals(type))throw new IllegalArgumentException("Wasser wird aus deinem Tagebuch übernommen.");

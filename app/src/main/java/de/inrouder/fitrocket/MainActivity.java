@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
   private FitRocketPetView galaxyDiaryPet;
   private FitRocketWeekBubble galaxyWeekBubble;
   private int challengeArchiveFilter;
+  private JSONObject pendingNoSugarMeal;
+  private AlertDialog noSugarDialog;
   private Runnable galaxyBack;
   private JSONObject galaxyDetail;
   private LinearLayout galaxyDetailForm;
@@ -392,7 +394,7 @@ public class MainActivity extends Activity {
             ||k<0||k>2000||sat<0||sat>100||su<0||su>100||pro<0||pro>100)throw new IllegalArgumentException();
         FitRocketProductLookup.Product product=new FitRocketProductLookup.Product(
             data.code,n,data.brand,data.quantity,k,sat,su,pro,
-            fields[4].getText().toString().trim().isEmpty()?null:FitRocketAiRules.required(num(fields[4].getText().toString()),100));
+            fields[4].getText().toString().trim().isEmpty()?null:FitRocketAiRules.required(num(fields[4].getText().toString()),100),data.ingredients);
         JSONObject food=product.toFood();
         saveScannedFood(food);dialog.dismiss();foodDialog(food);
       }catch(Exception e){msg("Bitte alle vier Nährwerte und den Produktnamen korrekt eingeben.");}
@@ -664,14 +666,63 @@ public class MainActivity extends Activity {
     searchScreen();
   }
   private void afterMealAdded(){
+    JSONObject booked=pendingNoSugarMeal;pendingNoSugarMeal=null;
     if(bookingDate!=null){
       try{diaryDate=LocalDate.parse(bookingDate);}catch(Exception ignored){}
     }
     bookingDate=null;bookingGroup=null;bookingReturn=null;
     history();
+    prepareNoSugarReview(booked);
+    showPendingNoSugarReview();
   }
   private void refreshMealContext(){
     history();
+  }
+  private void commitNoSugarReview(int index,FitRocketNoSugarGuard.Result result)throws Exception{
+    JSONArray saved=new JSONArray();for(int i=0;i<meals.size();i++)saved.put(i==index?result.meal:meals.get(i));
+    if(!prefs.edit().putString("meals",saved.toString()).putString(FitRocketChallenges.KEY,result.state.toString()).commit())
+      throw new IllegalStateException("Zucker-Hinweis konnte nicht gespeichert werden.");
+    // Keep the object identity held by existing diary editing/favorite listeners.
+    meals.get(index).put(FitRocketNoSugarGuard.KEY,result.meal.getJSONObject(FitRocketNoSugarGuard.KEY));
+  }
+  private void prepareNoSugarReview(JSONObject booked){
+    if(booked==null)return;
+    try{int index=meals.indexOf(booked);if(index<0)return;
+      FitRocketNoSugarGuard.Result result=FitRocketNoSugarGuard.prepare(new FitRocketChallengeStore(prefs).read(),booked,foods,recipes,LocalDate.now());
+      if(result!=null)commitNoSugarReview(index,result);
+    }catch(Exception e){msg("Essen gespeichert. Der Zucker-Hinweis konnte gerade nicht geprüft werden.");}
+  }
+  private void decideNoSugarReview(String id,boolean refined){
+    try{
+      int index=-1;for(int i=0;i<meals.size();i++){JSONObject review=meals.get(i).optJSONObject(FitRocketNoSugarGuard.KEY);if(review!=null&&id.equals(review.optString("id"))){index=i;break;}}
+      if(index<0){if(noSugarDialog!=null)noSugarDialog.dismiss();return;}
+      FitRocketChallengeStore store=new FitRocketChallengeStore(prefs);
+      FitRocketNoSugarGuard.Result result=FitRocketNoSugarGuard.decide(store.read(),meals.get(index),refined,LocalDate.now(),store.snapshot());
+      commitNoSugarReview(index,result);
+      if(noSugarDialog!=null)noSugarDialog.dismiss();
+      if(refined)msg(result.ended?"No-Sugar-Challenge beendet. Deine verdienten Medaillen bleiben erhalten.":"Die Challenge oder der Eintrag wurde inzwischen geändert. Es wurde kein neuer Durchlauf beendet.");
+      else msg("Alles klar – deine Challenge läuft unverändert weiter.");
+      if("Tagebuch".equals(currentScreen))history();else if("Challenges".equals(currentScreen))challengesScreen();else if("Medaillen-Archiv".equals(currentScreen))medalArchiveScreen();
+    }catch(Exception e){msg("Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.");}
+  }
+  private void showPendingNoSugarReview(){
+    if(prefs==null||isFinishing()||isDestroyed()||(noSugarDialog!=null&&noSugarDialog.isShowing()))return;
+    try{
+      JSONObject state=new FitRocketChallengeStore(prefs).read();JSONObject meal=null;
+      for(int i=meals.size()-1;i>=0;i--)if(FitRocketNoSugarGuard.pending(state,meals.get(i),LocalDate.now())){meal=meals.get(i);break;}
+      if(meal==null)return;JSONObject review=meal.getJSONObject(FitRocketNoSugarGuard.KEY);String id=review.getString("id");
+      LinearLayout content=galactic()?new FitRocketGalaxy.Column(this,12):new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(20),dp(12),dp(20),dp(16));
+      content.addView(label(meal.optString("name"),18));content.addView(label("Eintrag für "+pretty(meal.optString("date")),12));
+      content.addView(label("Hier könnte raffinierter Zucker enthalten sein. "+review.getString("reason"),15));
+      content.addView(label("Falls das stimmt, wäre deine laufende No-Sugar-Challenge vorbei. Fruchtzucker und natürlicher Milchzucker sind erlaubt; der Nährwert „davon Zucker“ allein zählt nicht als Verstoß. Du entscheidest – die Erkennung kann sich irren.",14));
+      Button keep=button("Nee, stimmt gar nicht"),end=button("Ja, Challenge beenden");
+      if(galactic()){FitRocketGalaxy.styleButton(keep,true);FitRocketGalaxy.styleButton(end,false);}
+      content.addView(keep,new LinearLayout.LayoutParams(-1,-2));content.addView(end,new LinearLayout.LayoutParams(-1,-2));
+      ScrollView scroll=new ScrollView(this);scroll.addView(content);
+      AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Zucker-Hinweis · No Sugar").setView(scroll).create();noSugarDialog=dialog;
+      keep.setOnClickListener(v->decideNoSugarReview(id,false));end.setOnClickListener(v->decideNoSugarReview(id,true));
+      dialog.setOnCancelListener(d->decideNoSugarReview(id,false));dialog.setOnDismissListener(d->{if(noSugarDialog==dialog)noSugarDialog=null;});dialog.show();
+    }catch(Exception e){msg("Der Zucker-Hinweis konnte gerade nicht geöffnet werden.");}
   }
   private String mealGroup(JSONObject meal){
     String raw=meal.optString("group","Snack");
@@ -1306,7 +1357,7 @@ public class MainActivity extends Activity {
     content.addView(presets,content.indexOfChild(amount)+1);
     int index=content.indexOfChild(amount);LinearLayout stepper=galaxyStepper(amount,.1,100000,1);content.addView(stepper,index);
   }
-  private void addMeal(String name,double points,String foodId,String quality,String group){try{JSONObject x=new JSONObject();x.put("name",name);x.put("points",FitRocketDiary.points(findFoodById(foodId),points));x.put("foodId",foodId);x.put("quality",quality);x.put("group",group);x.put("date",mealBookingDate());meals.add(x);persist("meals",meals);}catch(Exception e){msg("Speichern fehlgeschlagen.");}}
+  private void addMeal(String name,double points,String foodId,String quality,String group){try{JSONObject x=new JSONObject();x.put("name",name);x.put("points",FitRocketDiary.points(findFoodById(foodId),points));x.put("foodId",foodId);x.put("quality",quality);x.put("group",group);x.put("date",mealBookingDate());meals.add(x);persist("meals",meals);pendingNoSugarMeal=x;}catch(Exception e){msg("Speichern fehlgeschlagen.");}}
   /** Fast one-off diary entry: no catalog write, no changes to actual ZeroPoints foods. */
   private void quickMealDialog(){
     LinearLayout form=galactic()?new FitRocketGalaxy.Column(this,8):new LinearLayout(this);
@@ -1355,7 +1406,7 @@ public class MainActivity extends Activity {
           num(per.getText().toString()),num(portions.getText().toString()),
           day,group.getSelectedItem().toString());
         meals.add(meal);
-        persist("meals",meals);
+        persist("meals",meals);pendingNoSugarMeal=meal;
         dialog.dismiss();
         afterMealAdded();
       }catch(Exception e){msg("Bitte Eingaben prüfen: "+e.getMessage());}
@@ -3024,7 +3075,7 @@ public class MainActivity extends Activity {
         entry.put("aiIngredients",ingredients);
         entry.put("aiUncertainty",favorite.optString("aiUncertainty",""));
       }
-      meals.add(entry);persist("meals",meals);
+      meals.add(entry);persist("meals",meals);pendingNoSugarMeal=entry;
       msg("Favorit mit "+pt(points)+" Punkten eingetragen.");
       afterMealAdded();
     }catch(Exception e){msg("Menge oder Nährwerte prüfen: "+e.getMessage());}
@@ -4116,6 +4167,7 @@ public class MainActivity extends Activity {
     super.onPause();
   }
   @Override protected void onDestroy(){
+    if(noSugarDialog!=null){noSugarDialog.dismiss();noSugarDialog=null;}
     if(galaxyWeekBubble!=null)galaxyWeekBubble.setRunning(false);
     if(fastingUi!=null)fastingUi.clear();
     if(petUi!=null)petUi.clear();
@@ -4137,6 +4189,7 @@ public class MainActivity extends Activity {
     if(fastingUi!=null)fastingUi.resume();
     if(petUi!=null)petUi.resume();
     if(prefs!=null)FitRocketFastingReminder.schedule(this);
+    showPendingNoSugarReview();
     if("Challenges".equals(currentScreen))challengesScreen();
     else if("Medaillen-Archiv".equals(currentScreen))medalArchiveScreen();
     else if("Intervallfasten".equals(currentScreen))fastingScreen();

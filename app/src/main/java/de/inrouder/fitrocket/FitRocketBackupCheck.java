@@ -59,6 +59,7 @@ public final class FitRocketBackupCheck {
      !validPoints(m.optDouble("points",Double.NaN)))throw new IllegalArgumentException("Ungültige Mahlzeit "+(i+1));
    try{LocalDate.parse(m.getString("date"));}
    catch(Exception e){throw new IllegalArgumentException("Ungültiges Datum in Mahlzeit "+(i+1));}
+   FitRocketNoSugarGuard.validateReview(m);
   }
   for(int i=0;i<weights.length();i++){
    JSONObject w=weights.optJSONObject(i);
