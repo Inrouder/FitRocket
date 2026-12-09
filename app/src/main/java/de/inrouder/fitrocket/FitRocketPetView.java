@@ -51,7 +51,11 @@ public final class FitRocketPetView extends View {
     }
     public static final class StageIcon extends View {
         private final int stage;private final FitRocketPetScene scene;
-        public StageIcon(Context c,int stage){super(c);this.stage=stage;scene=new FitRocketPetScene(c);setContentDescription("Stufe "+(stage+1)+": "+FitRocketPet.STAGE_NAMES[stage]);}
-        @Override protected void onDraw(Canvas canvas){scene.drawStage(canvas,stage,getWidth(),getHeight());}
+        public StageIcon(Context c,int stage,boolean discovered){
+            super(c);if(stage<0||stage>=FitRocketPet.STAGES.length)throw new IllegalArgumentException("Unbekannte Entwicklungsstufe.");
+            this.stage=stage;scene=discovered?new FitRocketPetScene(c):null;
+            setContentDescription("Stufe "+(stage+1)+": "+(discovered?FitRocketPet.STAGE_NAMES[stage]:"Noch geheim"));
+        }
+        @Override protected void onDraw(Canvas canvas){if(scene==null)FitRocketMysteryArt.draw(canvas,getContext(),getWidth(),getHeight());else scene.drawStage(canvas,stage,getWidth(),getHeight());}
     }
 }

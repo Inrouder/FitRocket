@@ -195,7 +195,7 @@ public final class FitRocketPetUi {
     }
     private void galaxyEvolution(int stage){
         LinearLayout panel=card();panel.addView(text("Entwicklung",16));LinearLayout row=new LinearLayout(activity);
-        for(int i=0;i<5;i++){FitRocketPetView.StageIcon icon=new FitRocketPetView.StageIcon(activity,i);if(i==stage)icon.setBackground(FitRocketGalaxy.selected(activity,13));row.addView(icon,new LinearLayout.LayoutParams(0,dp(59),1));}panel.addView(row);root.addView(panel);
+        for(int i=0;i<5;i++){FitRocketPetView.StageIcon icon=new FitRocketPetView.StageIcon(activity,i,i<=stage);icon.setTag("pet-stage:"+i);if(i==stage)icon.setBackground(FitRocketGalaxy.selected(activity,13));row.addView(icon,new LinearLayout.LayoutParams(0,dp(59),1));}panel.addView(row);panel.addView(caption("Neue Formen bleiben geheim, bis dein Pet sie erreicht."));root.addView(panel);
     }
     private void galaxyWardrobe(JSONObject snapshot){
         LinearLayout panel=card();panel.addView(text("Accessoires & Spielzeug",17));
