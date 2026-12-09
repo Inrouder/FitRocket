@@ -17,7 +17,14 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.19.3. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.0. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.0 – Challenges und Medaillen
+
+- Freiwillige Low-Carb-, Trink-Wasser- und No-Sugar-Challenges für 7, 14 oder 30 Tage. Wasser wird aus dem Tagebuch berechnet; Low Carb und ohne zugesetzten Zucker werden täglich selbst bestätigt.
+- 27 niedliche Pixel-Medaillen mit dem Maskottchen, darunter Tagebuchserien, sieben Trainingstage in Folge, Kochbuch und Pet-Entwicklung. Eigenes Archiv mit Fortschritt, Filtern und Details.
+- Zugang über Fortschritt, Profil und die Tagebuch-Schnellzugriffe. Sammlung und laufende Challenges sind im neuen Backup-Format 8 enthalten; alte Backups bleiben importierbar. Keine Änderung der Punktformeln.
+- [Alle 27 Medaillen und Regeln](docs/CHALLENGES.md) · [Release-Notizen](docs/releases/v0.20.0.md).
 
 ## FitRocket v0.19.3 – Schnell hinzufügen direkt oben
 

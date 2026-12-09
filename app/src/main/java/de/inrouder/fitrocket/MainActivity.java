@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
   private FitRocketPetUi petUi;
   private FitRocketPetView galaxyDiaryPet;
   private FitRocketWeekBubble galaxyWeekBubble;
+  private int challengeArchiveFilter;
   private Runnable galaxyBack;
   private JSONObject galaxyDetail;
   private LinearLayout galaxyDetailForm;
@@ -168,6 +169,7 @@ public class MainActivity extends Activity {
       pendingRecipeImageId=saved.getString("fitrocketPendingRecipePhoto");
       recipeFilter=saved.getString("fitrocketRecipeFilter","Alle");
       lastFoodQuery=saved.getString("fitrocketFoodQuery","");
+      challengeArchiveFilter=Math.max(0,Math.min(2,saved.getInt("challengeArchiveFilter",0)));
       galaxyFoodFilter=Math.max(0,Math.min(2,saved.getInt("fitrocketFoodFilter",1)));
       galaxyAiDraft=saved.getString("galaxyAiDraft","");galaxyAiMode=saved.getString("galaxyAiMode","recipe");
       galaxyAiAdvanced=saved.getBoolean("galaxyAiAdvanced",false);galaxyActivityAdvanced=saved.getBoolean("galaxyActivityAdvanced",false);
@@ -184,6 +186,8 @@ public class MainActivity extends Activity {
       else if("KI-Assistent".equals(previous))aiHub();
       else if("Daten & Sicherung".equals(previous))galaxyDataPage();
       else if("Einstellungen".equals(previous))galaxySettingsPage();
+      else if("Challenges".equals(previous))challengesScreen();
+      else if("Medaillen-Archiv".equals(previous))medalArchiveScreen();
       else if("Pet".equals(previous))petScreen();
       else if("Profil".equals(previous))profilePage();
       else if("Fortschritt".equals(previous))progressPage();
@@ -211,6 +215,7 @@ public class MainActivity extends Activity {
     out.putString("fitrocketPendingRecipePhoto",pendingRecipeImageId);
     out.putString("fitrocketRecipeFilter",recipeFilter);
     out.putString("fitrocketFoodQuery",lastFoodQuery);
+    out.putInt("challengeArchiveFilter",challengeArchiveFilter);
     out.putInt("fitrocketFoodFilter",galaxyFoodFilter);
     out.putString("galaxyAiDraft",galaxyAiDraft);out.putString("galaxyAiMode",galaxyAiMode);
     out.putBoolean("galaxyAiAdvanced",galaxyAiAdvanced);out.putBoolean("galaxyActivityAdvanced",galaxyActivityAdvanced);
@@ -405,7 +410,7 @@ public class MainActivity extends Activity {
     if(Build.VERSION.SDK_INT>=33){
       if(fastingBackCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(fastingBackCallback);
       fastingBackCallback=null;
-      if("Intervallfasten".equals(heading)){
+      if("Intervallfasten".equals(heading)||"Challenges".equals(heading)||"Medaillen-Archiv".equals(heading)){
         fastingBackCallback=()->onBackPressed();
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,fastingBackCallback);
       }
@@ -1485,6 +1490,7 @@ public class MainActivity extends Activity {
     TextView heading=label("Mahlzeiten heute",16);heading.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);page.addView(heading);
     LinearLayout mealCard=card(Color.WHITE);dayMealGroups(mealCard,date);page.addView(mealCard);
     LinearLayout shortcuts=card(Color.WHITE);action(shortcuts,"★ Favoriten",()->favoritesScreen());action(shortcuts,"✏️ Spontanes Lebensmittel · Punkte selbst eingeben",()->quickMealDialog());
+    action(shortcuts,"Challenges & Medaillen",()->challengesScreen());
     action(shortcuts,"Wochenkonto · "+pt(availableWeek())+" P",()->activityPage());page.addView(shortcuts);
   }
 
@@ -1499,6 +1505,22 @@ public class MainActivity extends Activity {
     more.setOnClickListener(v->{setWaterMl(day,Math.min(10000,waterMl(day)+250));paintWaterCard(target,day);});target.addView(row);
     target.addView(new FitRocketGalaxy.WaterDrops(this,amount,goal,next->{setWaterMl(day,next);paintWaterCard(target,day);}),new LinearLayout.LayoutParams(-1,dp(33)));
   }
+  private void challengesScreen(){
+    shell("Challenges");galaxyBack=()->progressPage();
+    LinearLayout content=new FitRocketGalaxy.Column(this,16);page.addView(content);
+    new FitRocketChallengeUi(this,prefs,content,()->medalArchiveScreen(),()->waterScreen(),challengeArchiveFilter,value->challengeArchiveFilter=value).challenges();
+  }
+  private void medalArchiveScreen(){
+    shell("Medaillen-Archiv");galaxyBack=()->challengesScreen();
+    LinearLayout content=new FitRocketGalaxy.Column(this,16);page.addView(content);
+    new FitRocketChallengeUi(this,prefs,content,()->medalArchiveScreen(),()->waterScreen(),challengeArchiveFilter,value->challengeArchiveFilter=value).cabinet();
+  }
+  private LinearLayout challengeEntry(){
+    LinearLayout entry=card(Color.WHITE);entry.addView(label("Challenges & Medaillen",18));
+    entry.addView(label("Low Carb, Wasser, No Sugar und 27 süße Erfolge zum Sammeln.",13));
+    action(entry,"Challenges öffnen",()->challengesScreen());action(entry,"Medaillen-Archiv",()->medalArchiveScreen());return entry;
+  }
+
   private void petScreen(){
     shell("Pet");LinearLayout content=galactic()?new FitRocketGalaxy.Column(this,8):new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);page.addView(content);
     petUi=new FitRocketPetUi(this,prefs,content,budget,meals);petUi.render();
@@ -3253,7 +3275,7 @@ public class MainActivity extends Activity {
 
   private void progressPage(){
     if(galactic()){galaxyProgressPage();return;}
-    shell("Fortschritt");
+    shell("Fortschritt");page.addView(challengeEntry());
     LinearLayout score=card(LAV);
     TextView week=label("⭐ "+pt(availableWeek())+" Wochenpunkte",21);week.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     score.addView(week);
@@ -3329,6 +3351,7 @@ public class MainActivity extends Activity {
       String.format(Locale.GERMAN,"%.1f kg",goalWeight()):"Zielgewicht festlegen",()->weightScreen());
     settingsRow(personal,"Punktebudget",
       budget+" pro Tag · "+weekly+" zum Wochenstart · Übertrag "+(rolloverEnabled()?"an":"aus"),()->settingsDialog());
+    settingsRow(personal,"Challenges & Medaillen","27 Orden und freiwillige Tages-Challenges",()->challengesScreen());
     settingsRow(personal,"Intervallfasten","Fastenplan, Timer und Verlauf",()->fastingScreen());
     settingsRow(personal,"Dein Pixel-Pet","Füttern, wachsen, spielen und streicheln",()->petScreen());
     page.addView(personal);
@@ -3390,6 +3413,7 @@ public class MainActivity extends Activity {
     shell("Fortschritt");
     LinearLayout tabs=new FitRocketGalaxy.Row(this);String[] names={"Gewicht","Bewegung","Übersicht"};Runnable[] actions={()->weightScreen(),()->activityPage(),()->weeklyReview()};
     for(int i=0;i<3;i++){final Runnable go=actions[i];Button b=button(names[i]);b.setTextSize(13);if(i==0)b.setBackground(FitRocketGalaxy.selected(this,17));tabs.addView(b,new LinearLayout.LayoutParams(0,galaxyControl(47),1));b.setOnClickListener(v->go.run());}page.addView(tabs);
+    page.addView(challengeEntry());
     LinearLayout weight=card(Color.WHITE);weight.addView(label("Gewichtsverlauf",17));double last=latestWeight(),goal=goalWeight();
     if(last>0){TextView latest=chip(String.format(Locale.GERMAN,"%.1f kg",last),LAV);latest.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);weight.addView(latest);}
     weight.addView(new FitRocketWeightChart(this,weights,goal>0?goal:null),new LinearLayout.LayoutParams(-1,dp(220)));
@@ -3430,6 +3454,7 @@ public class MainActivity extends Activity {
     settingsRow(personal,"Profilname bearbeiten","Name nur auf diesem Gerät",()->profileNameDialog());
     settingsRow(personal,"Körperdaten & Aktivitätsprofil","Alter, Größe und Gewicht",()->profileDialog());
     settingsRow(personal,"Punktebudget",budget+" pro Tag · "+weekly+" Wochenstart",()->settingsDialog());
+    settingsRow(personal,"Challenges & Medaillen","27 Orden und freiwillige Tages-Challenges",()->challengesScreen());
     settingsRow(personal,"Intervallfasten","Fastenplan, Timer und Verlauf",()->fastingScreen());
     settingsRow(personal,"Dein Pixel-Pet","Füttern, spielen, streicheln und ausstatten",()->petScreen());
     settingsRow(personal,"Hell-/Dunkelmodus","Galaktik, System, Hell oder klassisch Dunkel",()->themeDialog());
@@ -4100,6 +4125,8 @@ public class MainActivity extends Activity {
   }
   @Override public void onBackPressed(){
     if(galactic()&&galaxyBack!=null){galaxyBack.run();return;}
+    if("Challenges".equals(currentScreen)){progressPage();return;}
+    if("Medaillen-Archiv".equals(currentScreen)){challengesScreen();return;}
     if("Intervallfasten".equals(currentScreen)){if(!fastingUi.handleBack())history();return;}
     super.onBackPressed();
   }
@@ -4110,7 +4137,9 @@ public class MainActivity extends Activity {
     if(fastingUi!=null)fastingUi.resume();
     if(petUi!=null)petUi.resume();
     if(prefs!=null)FitRocketFastingReminder.schedule(this);
-    if("Intervallfasten".equals(currentScreen))fastingScreen();
+    if("Challenges".equals(currentScreen))challengesScreen();
+    else if("Medaillen-Archiv".equals(currentScreen))medalArchiveScreen();
+    else if("Intervallfasten".equals(currentScreen))fastingScreen();
     FitRocketWidget.refresh(this);
     if(waitingForUpdatePermission && FitRocketInAppUpdate.hasInstallerPermission(this)){
       waitingForUpdatePermission=false;
@@ -4418,7 +4447,9 @@ public class MainActivity extends Activity {
     if(request==EXPORT_REQUEST){
       try(OutputStream os=getContentResolver().openOutputStream(uri)){
         JSONObject payload=new JSONObject();
-        payload.put("schemaVersion",7);payload.put("budget",budget);payload.put("weekly",weekly);
+        payload.put("schemaVersion",8);
+        payload.put(FitRocketChallenges.KEY,new FitRocketChallengeStore(prefs).refresh(LocalDate.now()).state);
+        payload.put("budget",budget);payload.put("weekly",weekly);
         payload.put(FitRocketPointLedger.ROLLOVER_KEY,rolloverEnabled());
         payload.put(FitRocketPet.KEY,FitRocketPet.validated(new JSONObject(prefs.getString(FitRocketPet.KEY,"{}"))));
         payload.put(FitRocketFastingAlarmRules.ENABLED_KEY,prefs.getBoolean(FitRocketFastingAlarmRules.ENABLED_KEY,true));
@@ -4485,10 +4516,11 @@ public class MainActivity extends Activity {
         String backupPreview=FitRocketBackupCheck.preview(payload);
         final JSONObject importedFasting=FitRocketBackupCheck.fasting(payload);
         final JSONObject importedPet=FitRocketBackupCheck.pet(payload);
+        final JSONObject importedChallenges=FitRocketBackupCheck.challenges(payload);
         final boolean importedFastingReminder=FitRocketBackupCheck.fastingReminderEnabled(payload);
         final boolean importedRollover=FitRocketBackupCheck.rolloverEnabled(payload);
         int schema=payload.optInt("schemaVersion",0);
-        if((schema<1||schema>7)||!payload.has("meals")||!payload.has("weights"))throw new IllegalArgumentException();
+        if((schema<1||schema>8)||!payload.has("meals")||!payload.has("weights"))throw new IllegalArgumentException();
         JSONArray ma=payload.getJSONArray("meals"),we=payload.getJSONArray("weights");
         JSONArray ac=payload.optJSONArray("activities");if(ac==null)ac=new JSONArray();
         final JSONArray importedActivities=ac;
@@ -4577,7 +4609,7 @@ public class MainActivity extends Activity {
         final JSONObject importedProfile=profile;
         new AlertDialog.Builder(this).setTitle("Backup importieren?")
           .setMessage(backupPreview+"\n\nBeim Import werden vorhandene lokale Mahlzeiten, "
-            +"Gewichte, Aktivitäten und Favoriten ersetzt. API-Schlüssel werden nicht importiert. "
+            +"Gewichte, Aktivitäten, Favoriten, Challenges und Medaillen ersetzt. API-Schlüssel werden nicht importiert. "
             +"Möchtest du fortfahren?")
           .setPositiveButton("Importieren",(d,w)->{
             try{
@@ -4594,6 +4626,7 @@ public class MainActivity extends Activity {
               e.putString("meals",ma.toString()).putString("weights",we.toString())
                 .putString(FitRocketFasting.KEY,importedFasting.toString())
                 .putString(FitRocketPet.KEY,importedPet.toString())
+                .putString(FitRocketChallenges.KEY,importedChallenges.toString())
                 .putBoolean(FitRocketFastingAlarmRules.ENABLED_KEY,importedFastingReminder)
                 .putBoolean(FitRocketPointLedger.ROLLOVER_KEY,importedRollover)
                 .putString("activities",importedActivities.toString()).putString("stepDays",importedSteps.toString())

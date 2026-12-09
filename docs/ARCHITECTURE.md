@@ -161,3 +161,9 @@ Native Spalten/Zeilen steuern Abstände und inhaltsabhängige Höhen; Rezeptkart
 ## Tagebuch-Schnellzugriff (v0.19.3)
 
 `MainActivity.galaxyHistory` fügt die bestehende Schaltfläche „Etwas Leckeres eintragen“ direkt nach der Seitenbegrüßung und vor dem Pet-Garten ein. Der vorhandene `searchScreen`-Pfad und das gewählte Tagebuchdatum bleiben erhalten; keine neuen Speicherfelder. Die klassische Darstellung bleibt unverändert.
+
+## Challenges und Medaillen (v0.20.0)
+
+`FitRocketChallenges` validiert und berechnet drei freiwillige Challenge-Zeiträume und 27 Erfolge ohne Android-Abhängigkeit. `FitRocketChallengeStore` liest die vorhandenen Daten und schreibt ausschließlich SharedPreferences `challenges`. `FitRocketChallengeUi` und `FitRocketMedalView` rendern native Seiten und drei neue Raster-Atlanten mit Frame-Grenzen aus `medal_frames.json`. Einstieg über Fortschritt, Profil und Tagebuch-Schnellzugriffe; Unterseiten gehören zu Fortschritt, die sechs Hauptreiter bleiben bestehen. Die Seiten behalten den gemeinsamen Shell-Header und verwenden einen eigenen Inhaltscontainer für lokale Neuberechnungen.
+
+Backup-Schema 8 enthält die Sammlung und laufende Challenges. Import alter Formate liefert einen leeren Challenge-Zustand; neue Daten werden vor jeder Ersetzung streng geprüft. Keine Ernährungspunkt-, Pet- oder Fastenmutation. [Datenvertrag und alle Bedingungen](CHALLENGES.md).
