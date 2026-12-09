@@ -17,7 +17,14 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.20.0. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.1. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.1 – Zucker-Hinweis für No Sugar
+
+- Neue Essenseinträge werden während einer laufenden No-Sugar-Challenge lokal auf Hinweise für **raffinierten Zucker** geprüft: Zutatenlisten, Rezept-/KI-Zutaten und bei fehlenden Angaben vorsichtig der Lebensmittelname.
+- Fruchtzucker und natürlicher Milchzucker sind erlaubt; „davon Zucker“ allein löst keinen Hinweis aus. „Nee, stimmt gar nicht“ lässt die Challenge weiterlaufen. Erst „Ja, Challenge beenden“ beendet den aktuellen Durchlauf. Verdiente Orden und Ernährungspunkte bleiben erhalten.
+- Keine zusätzliche KI-Anfrage. Fehlende Zutaten können die Erkennung begrenzen; ein fehlender Hinweis ist keine Zusicherung. Backup-Format 8 bleibt gültig, mit optionalen Prüfmetadaten.
+- [Regeln und Datenvertrag](docs/CHALLENGES.md) · [Release-Notizen](docs/releases/v0.20.1.md).
 
 ## FitRocket v0.20.0 – Challenges und Medaillen
 

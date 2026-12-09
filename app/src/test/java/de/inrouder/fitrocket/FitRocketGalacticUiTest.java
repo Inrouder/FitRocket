@@ -160,6 +160,10 @@ public class FitRocketGalacticUiTest {
         String encoded=android.util.Base64.encodeToString(bytes.toByteArray(),android.util.Base64.NO_WRAP);recipe.put("imageData",encoded);
         prefs.edit().putString("savedAiRecipes",new JSONArray().put(recipe).toString()).putString("geminiKey","SYNTHETIC-NOT-A-REAL-KEY").commit();
         FitRocketChallengeStore challenges=new FitRocketChallengeStore(prefs);challenges.start("nosugar",14,LocalDate.now());challenges.check("nosugar",LocalDate.now(),true,LocalDate.now());
+        JSONObject reviewedMeal=list("meals").get(0);reviewedMeal.put("ingredientsText","Haferflocken, Zucker, Beeren");
+        FitRocketNoSugarGuard.Result review=FitRocketNoSugarGuard.prepare(challenges.read(),reviewedMeal,Collections.emptyList(),Collections.emptyList(),LocalDate.now());assertNotNull(review);
+        reviewedMeal.put(FitRocketNoSugarGuard.KEY,review.meal.getJSONObject(FitRocketNoSugarGuard.KEY));
+        prefs.edit().putString("challenges",review.state.toString()).putString("meals",new JSONArray(list("meals")).toString()).commit();
         File output=new File(activity.getCacheDir(),"galactic-test-backup.json");Intent data=new Intent().setData(android.net.Uri.fromFile(output));
         Field export=MainActivity.class.getDeclaredField("EXPORT_REQUEST");export.setAccessible(true);activity.onActivityResult(export.getInt(null),Activity.RESULT_OK,data);
         String json=new String(java.nio.file.Files.readAllBytes(output.toPath()),java.nio.charset.StandardCharsets.UTF_8);JSONObject backup=new JSONObject(json);
