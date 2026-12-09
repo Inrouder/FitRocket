@@ -17,7 +17,14 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.20.1. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.2. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.2 – Kleine Geheimnisse
+
+- Gesperrte Medaillen zeigen ein neutrales Fragezeichen. Motiv, Name, Kategorie, Fortschritt und Details werden erst nach dem Verdienen enthüllt – auch Vorlesetexte und Challenge-Vorschauen verraten nichts.
+- Noch nicht erreichte Pet-Formen bleiben hinter Fragezeichen verborgen. Frühere und aktuelle Stufen sind sichtbar; der KI-Assistent verwendet die bereits erreichte Form.
+- Bestehende Orden und Spielstände bleiben erhalten. Keine Änderung an Punkten, Wachstum, Freischaltbedingungen oder Backup-Format 8.
+- [Release-Notizen](docs/releases/v0.20.2.md) · [Regeln](docs/CHALLENGES.md).
 
 ## FitRocket v0.20.1 – Zucker-Hinweis für No Sugar
 

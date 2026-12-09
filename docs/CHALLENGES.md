@@ -1,8 +1,8 @@
-# Challenges und Medaillen – v0.20.1
+# Challenges und Medaillen – v0.20.2
 
 Zugang über **Fortschritt → Challenges öffnen**, das Profil oder die Tagebuch-Schnellzugriffe. **Medaillen-Archiv** ist eine eigene scrollbare Seite mit Alle/Verdient/Offen und anklickbaren Details. Die sechs Hauptreiter bleiben erhalten. Beide Seiten gehören zu Fortschritt, unterstützen Zurück, Geräteneustart und große Schrift. Die bestehende obere Tagebuch-Schaltfläche bleibt an ihrem Platz.
 
-[Alle 27 Pixel-Medaillen](design/fitrocket-medals-27.png) · [Native Archivansicht](design/fitrocket-medal-archive.png)
+[Entwickleransicht aller Motive – Spoiler](design/fitrocket-medals-27.png) · [Historische Archivansicht mit Spoilern](design/fitrocket-medal-archive.png)
 
 ## Drei freiwillige Challenges
 
@@ -25,6 +25,19 @@ Der Dialog zeigt das betroffene Essen, Datum und den Grund. **„Nee, stimmt gar
 Ein offener Hinweis überlebt Rotation/App-Neustart. Die Entscheidung ist an die individuelle Durchlaufkennung und das Buchungsdatum gebunden: Nach Neustart einer Challenge am selben Tag, Verschieben oder Löschen der Mahlzeit kann ein alter Dialog keinen anderen Durchlauf beenden. Die Entscheidung wird zusammen mit der Mahlzeit atomar gespeichert.
 
 **Grenzen:** Produktdaten, freie Namen und KI-Zutaten können unvollständig oder falsch sein. Die Erkennung ist eine Hilfestellung mit möglichem Fehlalarm oder übersehenem Zucker, kein sicherer Lebensmitteltest. Fehlender Hinweis bedeutet nicht garantiert zuckerfrei; die Tagesbestätigung bleibt bei dir. Es erfolgt keine zusätzliche KI-Anfrage und keine Übertragung des Tagebuchs.
+
+## Geheimnisse ab v0.20.2
+
+Gesperrte Medaillen sind im Archiv vollständig neutral: identisches Fragezeichen-Bild, „Geheime Medaille“, „Überraschung“ und „Noch nicht freigeschaltet“. Weder Kategorie noch konkreter Fortschritt, Name, Motiv oder Bedingung werden verraten. Auch Antippen und Android-Vorlesen enthüllen keine Einzelheiten. Filter und Sammelzähler bleiben nutzbar. Erst nach tatsächlicher Freischaltung erscheinen Motiv, Name und normale Details; bereits verdiente Medaillen bleiben sichtbar.
+
+Challenge-Karten zeigen ihre Medaille nur, wenn sie verdient wurde. Die Begrüßung verwendet eine bereits verdiente Medaille oder denselben neutralen Platzhalter. Bekannte Challenge-Ziele (7/14/30 Tage) bleiben bei der Challenge-Auswahl verständlich; neue freie Erfolge bleiben überraschend.
+
+Bei der Pet-Entwicklung sind nur aktuelle und frühere erreichte Formen sichtbar. Zukünftige Formen erhalten dasselbe Fragezeichen und „Noch geheim“ im Vorlesetext. Beim Wachsen wird nur die neu erreichte Form enthüllt. Der KI-Assistent zeigt die aktuelle entdeckte Form (vor Adoption das Ei) und keine feste spätere Stufe.
+
+Das ist eine UI-Regel, keine Verschlüsselung der offline gebündelten Grafiken oder des öffentlichen Quellcodes. Es gibt keine neuen Datenfelder oder Migration: Medaillen nutzen weiterhin `unlocked`, Pet-Stufen weiterhin `fedTenths`. Backup-Schema 8, Freischaltbedingungen, vorhandene Auszeichnungen, Futter und echte Punktekonten bleiben unverändert. Ein Import zeigt automatisch genau die im importierten Stand erreichten Inhalte.
+
+<details>
+<summary>Spoiler für Entwickler: alle 27 Medaillen und Bedingungen</summary>
 
 ## Alle 27 Medaillen
 
@@ -52,13 +65,15 @@ Ein offener Hinweis überlebt Rotation/App-Neustart. Die Entscheidung ist an die
 | 26 | Gemeinsam wachsen | Pet-Stufe 3 erreichen |
 | 27 | Sternenwächter | Pet-Stufe 5 erreichen |
 
+</details>
+
 Die zusätzlichen Erfolge verwenden vorhandene Daten, auch ältere gültige Einträge. Tage werden als eindeutige Kalendertage gezählt; mehrere Einträge am selben Tag verlängern keine Serie. Trainingsminuten desselben Tages werden addiert; Schritte allein gelten nicht als Training. Rezeptmahlzeiten erkennt die bestehende Qualitätsmarkierung `FitRocket-Rezept`, nicht ein ähnlich klingender Lebensmittelname. ZeroPoints-Mahlzeiten zählen selbstverständlich als Tagebucheintrag. Zukünftige oder fehlerhafte Datumswerte werden nicht belohnt.
 
 Freischaltung erfolgt beim Öffnen von Challenges/Archiv oder beim Backup-Export. Die gespeicherte Freischaltung bleibt bei späteren Korrekturen/Löschungen der zugrunde liegenden Einträge erhalten. Das Datum im Archiv ist das Datum der ersten Freischaltung in der App, nicht ein rückwirkend erfundenes historisches Abschlussdatum. „Neu“ verschwindet erst nach dem Öffnen der Medaille. Es gibt keine zusätzlichen Ernährungs-, Wochen-, Futter- oder Sternenpunkte.
 
 ## Bilder und Architektur
 
-27 eigenständige süße Maskottchen-Illustrationen als **Raster-PNGs**, verteilt auf drei Atlanten mit je neun Motiven: `fitrocket_medals_challenges`, `fitrocket_medals_habits`, `fitrocket_medals_adventures`. Bronze/Silber/Gold tragen passende Schleifen; Motive zeigen Gemüse, Wassertropfen, Tagebuch, Trainingshelden, Sternenküche und Pet-Entwicklung. `medal_frames.json` enthält die vollständigen sichtbaren Rechtecke inklusive Schleifen. `FitRocketMedalView` nutzt diese Grenzen und zeigt offene Medaillen entsättigt. Keine SVG-Maskottchen, Netzwerkbilder oder neuen Berechtigungen. Der kurze Effekt beim Öffnen verdienter Orden respektiert die Animationseinstellung.
+27 eigenständige süße Maskottchen-Illustrationen als **Raster-PNGs**, verteilt auf drei Atlanten mit je neun Motiven: `fitrocket_medals_challenges`, `fitrocket_medals_habits`, `fitrocket_medals_adventures`. Bronze/Silber/Gold tragen passende Schleifen; Motive zeigen Gemüse, Wassertropfen, Tagebuch, Trainingshelden, Sternenküche und Pet-Entwicklung. `medal_frames.json` enthält die vollständigen sichtbaren Rechtecke inklusive Schleifen. `FitRocketMedalView` nutzt diese Grenzen und zeichnet offene Medaillen seit v0.20.2 ausschließlich als neutrales Fragezeichen, ohne den echten Atlas-Ausschnitt zu laden. Keine SVG-Maskottchen, Netzwerkbilder oder neuen Berechtigungen. Der kurze Effekt beim Öffnen verdienter Orden respektiert die Animationseinstellung.
 
 `FitRocketChallenges` ist Android-unabhängige Auswertungs-/Validierungslogik. `FitRocketChallengeStore` liest die vorhandenen Einträge und schreibt **ausschließlich** den Schlüssel `challenges`. `FitRocketChallengeUi` enthält die native Oberfläche; `MainActivity` nur Integration/Navigation/Backup. Punktformeln, ZeroPoints-Zuordnung, Mahlzeiten, Fotos, Favoriten, Pet und Fastenlogik werden nicht verändert.
 
@@ -78,6 +93,9 @@ Ab v0.20.1 ist bei geprüften Mahlzeiten optional `noSugarReview` gespeichert: `
 
 ## Prüfung
 
+Ab v0.20.2 prüft `FitRocketSecretsUiTest` pixelgleiche Platzhalter für alle 27 Orden und alle fünf Pet-Stufen, verborgene Texte inklusive Accessibility/Detaildialogen, Challenge-Vorschauen, echte Freischaltung und Neu-Status, Pet-Wachstum samt Rotation, KI-Assistent mit jeder erreichten Form, API 26 klassisch und Schriftfaktor 2. Die bestehende vollständige Testsuite prüft weiterhin Punkte, No Sugar, Pet-/Challenge-Zustand und Backup-Roundtrips. Native Ansichten: `secrets-medals-locked.png`, `secrets-medals-classic.png`, `secrets-medals-large-font.png`, `secrets-pet-before-growth.png` und `secrets-pet-after-growth.png` im CI-Vorschauartefakt.
+
+
 Zusätzlich ab v0.20.1: `FitRocketNoSugarGuardTest` prüft erlaubten Frucht-/Milchzucker, echte raffinierte Zutaten, Namensverdacht, Negationen, Vorrang von Zutatenlisten, Produkt-/Rezept-/KI-Verknüpfungen, begrenzte Rekursion, aktive Zeiträume, beide Entscheidungen, irreversible alte Orden und veraltete Dialoge. `FitRocketNoSugarFlowTest` prüft echte Schnell-/Produkt-/Favoritenbuchungen, Rotation, Abbruch, Neustart, unveränderte Punkte sowie zurückgewiesenen fehlerhaften Import. Der bestehende Foto-/Pet-/Fasten-Backup-Roundtrip enthält jetzt auch einen offenen Zuckerhinweis samt Durchlaufkennung. Native Dialogansichten liegen als `no-sugar-warning*.png` im CI-Vorschauartefakt (normal, Schriftfaktor 2 und API 26 klassisch).
 
 
@@ -86,3 +104,5 @@ Logiktests decken alle neun Challenge-Medaillen und ihre Meilensteine, Duplikate
 Prüfstand des bisherigen v0.20.0: **279 Tests bestanden**, 0 Fehler/Skip, Debug-Build erfolgreich, Android Lint **0 Fehler/186 Warnungen**. Die Kontaktbögen und Seitenansichten wurden visuell kontrolliert. Öffentliche Signatur, Version und Update-Erkennung werden nach Veröffentlichung gesondert geprüft.
 
 Prüfstand v0.20.1: **306 Tests bestanden**, 0 Fehler/Skip; Debug-Build erfolgreich, Android Lint **0 Fehler/186 Warnungen**. Normale, große und klassische Dialogansichten wurden visuell geprüft. Kein physischer Gerätetest und kein Live-KI-/Barcode-Dienst-Aufruf.
+
+Prüfstand v0.20.2: **314 Tests bestanden**, 0 Fehler/Skip; Debug-Build erfolgreich, Android Lint **0 Fehler/186 Warnungen**. Geheimansichten in Galaktik, klassisch API 26 und mit Schriftfaktor 2 wurden visuell geprüft. Kein physischer Gerätetest.

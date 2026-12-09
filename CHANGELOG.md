@@ -1,5 +1,11 @@
 # FitRocket – Versionshinweise
 
+## 0.20.2 – Medaillen und Pet-Formen als Überraschung
+
+- Alle gesperrten Medaillen erhalten denselben neutralen Fragezeichen-Platzhalter statt einer erkennbaren entsättigten Vorschau. Namen, Kategorien, konkrete Fortschrittswerte, Bedingungen und Vorlesetexte bleiben bis zur Freischaltung geheim. Challenge-Karten und Begrüßung zeigen ebenfalls nur verdiente Motive.
+- Noch nicht erreichte Pet-Stufen zeigen Fragezeichen ohne verräterische Namen. Freigeschaltete Formen bleiben sichtbar; der KI-Assistent zeigt die tatsächlich erreichte Form statt einer festen späteren Stufe.
+- Reine Darstellungsänderung: bestehende Orden, Wachstumsstände, Punkte und No-Sugar-Funktion bleiben erhalten. Keine neuen Speicherfelder, keine Migration; Backup-Schema 8. Versionscode 60.
+
 ## 0.20.1 – Raffinierten Zucker bei No Sugar prüfen
 
 - Lokale Hinweise für neue Essensbuchungen während einer gestarteten No-Sugar-Challenge. Zutatenlisten aus Barcode-Produkten, Rezept- und KI-Zutaten haben Vorrang; Namen ohne Zutaten liefern nur vorsichtige Hinweise.

@@ -1696,7 +1696,8 @@ public class MainActivity extends Activity {
 
   private void galaxyAiHub(){
     shell("KI-Assistent");
-    LinearLayout welcome=card(LAV);TextView title=label("Was darf ich für dich zaubern? ♡",19);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"sparkles",FitRocketGalaxy.GOLD,24);LinearLayout greeting=galactic()?new FitRocketGalaxy.Row(this):new LinearLayout(this);greeting.setGravity(Gravity.CENTER_VERTICAL);greeting.addView(title,new LinearLayout.LayoutParams(0,-2,1));greeting.addView(new FitRocketPetView.StageIcon(this,2),new LinearLayout.LayoutParams(dp(76),dp(76)));welcome.addView(greeting);
+    int discoveredStage=0;try{JSONObject pet=FitRocketPet.validated(new JSONObject(prefs.getString(FitRocketPet.KEY,"{}")));if(pet.length()>0)discoveredStage=FitRocketPet.stage(pet);}catch(Exception ignored){}
+    LinearLayout welcome=card(LAV);TextView title=label("Was darf ich für dich zaubern? ♡",19);title.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);FitRocketGalaxy.icon(title,"sparkles",FitRocketGalaxy.GOLD,24);LinearLayout greeting=galactic()?new FitRocketGalaxy.Row(this):new LinearLayout(this);greeting.setGravity(Gravity.CENTER_VERTICAL);greeting.addView(title,new LinearLayout.LayoutParams(0,-2,1));greeting.addView(new FitRocketPetView.StageIcon(this,discoveredStage,true),new LinearLayout.LayoutParams(dp(76),dp(76)));welcome.addView(greeting);
     welcome.addView(label("Du beschreibst dein Essen. FitRocket berechnet die Punkte.",12));page.addView(welcome);
     EditText prompt=new EditText(this);prompt.setText(galaxyAiDraft);prompt.setHint("Beschreibe deine Wunsch-Mahlzeit …\nz. B. ein schnelles Mittagessen mit Gemüse.");prompt.setMinLines(4);prompt.setMaxLines(7);
     prompt.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);

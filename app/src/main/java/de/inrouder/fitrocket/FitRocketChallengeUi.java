@@ -32,7 +32,8 @@ public final class FitRocketChallengeUi {
     private boolean load(){root.removeAllViews();try{evaluation=store.refresh(LocalDate.now());data=store.snapshot();return true;}catch(Exception e){root.addView(caption("Challenges konnten nicht geladen werden. Deine vorhandenen Daten bleiben gespeichert."));root.addView(caption(e.getMessage()==null?"Bitte das Backup prüfen.":e.getMessage()));return false;}}
     public void challenges(){
         if(!load())return;int earned=evaluation.state.optJSONObject("unlocked").length(),fresh=FitRocketChallenges.unseen(evaluation.state);
-        LinearLayout welcome=card();FitRocketMedalView medal=new FitRocketMedalView(activity,0,true);welcome.addView(medal,new LinearLayout.LayoutParams(-1,dp(110)));welcome.addView(title("Kleine Schritte. Große Sternenfreude.",21));
+        int featured=0;boolean discovered=false;for(FitRocketChallenges.Medal candidate:FitRocketChallenges.MEDALS)if(evaluation.state.optJSONObject("unlocked").has(candidate.id)){featured=candidate.art;discovered=true;break;}
+        LinearLayout welcome=card();FitRocketMedalView medal=new FitRocketMedalView(activity,featured,discovered);welcome.addView(medal,new LinearLayout.LayoutParams(-1,dp(110)));welcome.addView(title("Kleine Schritte. Große Sternenfreude.",21));
         welcome.addView(text("Dein Maskottchen sammelt mit dir 27 süße Medaillen. Wähle eine Challenge oder entdecke Erfolge aus deinen bisherigen Einträgen.",14));
         welcome.addView(button("Medaillen-Archiv · "+earned+" / 27"+(fresh>0?" · "+fresh+" neu":""),true,archive));root.addView(welcome);
         for(String type:FitRocketChallenges.TYPES)challenge(type);
@@ -41,7 +42,7 @@ public final class FitRocketChallengeUi {
     }
     private void challenge(String type){
         LinearLayout box=card();box.setTag("challenge-card:"+type);int art=Arrays.asList(FitRocketChallenges.TYPES).indexOf(type)*3;
-        LinearLayout top=new FitRocketGalaxy.Row(activity);FitRocketMedalView medal=new FitRocketMedalView(activity,art,true);top.addView(medal,new LinearLayout.LayoutParams(dp(82),dp(82)));top.addView(title(FitRocketChallenges.title(type)+"-Challenge",18),new LinearLayout.LayoutParams(0,-2,1));box.addView(top);
+        LinearLayout top=new FitRocketGalaxy.Row(activity);FitRocketMedalView medal=new FitRocketMedalView(activity,art,evaluation.state.optJSONObject("unlocked").has(type+"_7"));top.addView(medal,new LinearLayout.LayoutParams(dp(82),dp(82)));top.addView(title(FitRocketChallenges.title(type)+"-Challenge",18),new LinearLayout.LayoutParams(0,-2,1));box.addView(top);
         String description="lowcarb".equals(type)?"Bewusst weniger Kohlenhydrate nach deinem persönlichen Plan. Bestätige abends selbst, ob du dein Tagesziel erreicht hast.":"water".equals(type)?"Erreiche an jedem Challenge-Tag dein beim Start festgelegtes Trinkziel. Die Wassereinträge im Tagebuch zählen automatisch.":"Ohne raffinierten Zucker durch den Tag. Fruchtzucker und natürlicher Milchzucker sind erlaubt. Neue Essenseinträge werden auf Hinweise geprüft; bei einem Verdacht entscheidest du selbst. Bestätige deinen Tag weiterhin selbst.";
         box.addView(text(description,14));JSONObject session=evaluation.state.optJSONObject("runs").optJSONObject(type);
         if(session==null){box.addView(caption("7, 14 oder 30 Tage in Folge · Bronze, Silber und Gold"));box.addView(button("Challenge starten",true,()->choose(type,false)));}
@@ -76,25 +77,32 @@ public final class FitRocketChallengeUi {
             .setPositiveButton(success?"Bestätigung entfernen":"Ja, geschafft",(d,w)->run(()->{store.check(type,day,!success,LocalDate.now());challenges();})).setNegativeButton("Abbrechen",null).show();
     }
     public void cabinet(){
-        if(!load())return;JSONObject unlocked=evaluation.state.optJSONObject("unlocked");root.addView(title("Deine Sternensammlung",23));root.addView(caption(unlocked.length()+" von 27 Medaillen · Einmal verdient, bleiben sie in deinem Archiv."));
+        if(!load())return;JSONObject unlocked=evaluation.state.optJSONObject("unlocked");root.addView(title("Deine Sternensammlung",23));root.addView(caption(unlocked.length()+" von 27 Medaillen · Einmal verdient, bleiben sie in deinem Archiv."));root.addView(caption("Gesperrte Medaillen bleiben eine Überraschung. Motiv und Name erscheinen erst beim Freischalten."));
         LinearLayout filters=new FitRocketGalaxy.Row(activity);String[] names={"Alle","Verdient","Offen"};
         for(int i=0;i<3;i++){final int value=i;Button b=button(names[i],i==filter,()->{filter=value;filterChanged.accept(value);cabinet();});filters.addView(b,new LinearLayout.LayoutParams(0,-2,1));}root.addView(filters);
         int columns=activity.getResources().getConfiguration().screenWidthDp>=380&&activity.getResources().getConfiguration().fontScale<=1.2f?2:1,shown=0;LinearLayout row=null;
         for(FitRocketChallenges.Medal medal:FitRocketChallenges.MEDALS){boolean earned=unlocked.has(medal.id);if(filter==1&&!earned||filter==2&&earned)continue;
             if(shown%columns==0){row=new FitRocketGalaxy.Row(activity);root.addView(row);}LinearLayout item=card();item.setTag("medal:"+medal.id);item.addView(new FitRocketMedalView(activity,medal.art,earned),new LinearLayout.LayoutParams(-1,dp(120)));
-            TextView title=title(medal.title,16);title.setMinLines(2);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);item.addView(title);
-            TextView category=caption(medal.category);item.addView(category);TextView status=text(earned?(unlocked.optJSONObject(medal.id).optBoolean("seen")?"Verdient":"Neu freigeschaltet"):evaluation.progress.get(medal.id)+" / "+medal.goal,13);status.setMinLines(2);item.addView(status);
-            item.setContentDescription(medal.title+", "+(earned?"verdient":"noch offen")+". Details öffnen.");item.setFocusable(true);item.setOnClickListener(v->run(()->medal(medal)));row.addView(item,new LinearLayout.LayoutParams(0,-1,1));shown++;
+            TextView title=title(earned?medal.title:"Geheime Medaille",16);title.setMinLines(2);title.setMaxLines(2);title.setEllipsize(TextUtils.TruncateAt.END);item.addView(title);
+            TextView category=caption(earned?medal.category:"Überraschung");item.addView(category);TextView status=text(earned?(unlocked.optJSONObject(medal.id).optBoolean("seen")?"Verdient":"Neu freigeschaltet"):"Noch nicht freigeschaltet",13);status.setMinLines(2);item.addView(status);
+            item.setContentDescription(earned?medal.title+", verdient. Details öffnen.":"Geheime Medaille, noch nicht freigeschaltet. Überraschung öffnen.");item.setFocusable(true);item.setOnClickListener(v->run(()->medal(medal)));row.addView(item,new LinearLayout.LayoutParams(0,-1,1));shown++;
         }
         if(columns==2&&shown%2!=0&&row!=null)row.addView(new Space(activity),new LinearLayout.LayoutParams(0,-1,1));
         if(shown==0)root.addView(caption(filter==1?"Deine erste Medaille wartet schon auf dich. Starte eine Challenge oder trage deinen Alltag ein.":"Alle Medaillen gesammelt. Dein Maskottchen jubelt!"));
     }
     private void medal(FitRocketChallenges.Medal medal){
-        JSONObject award=evaluation.state.optJSONObject("unlocked").optJSONObject(medal.id);boolean earned=award!=null;LinearLayout box=card();FitRocketMedalView art=new FitRocketMedalView(activity,medal.art,earned);box.addView(art,new LinearLayout.LayoutParams(-1,dp(180)));box.addView(title(medal.title,22));box.addView(text(medal.description,16));
-        box.addView(caption(earned?"Freigeschaltet am "+LocalDate.parse(award.optString("earnedOn")).format(DATE):"Fortschritt: "+evaluation.progress.get(medal.id)+" / "+medal.goal));
-        box.addView(caption("Challenges".equals(medal.category)?("water".equals(medal.metric)?"Wird während einer gestarteten Wasser-Challenge aus deinen Wassereinträgen berechnet.":"Beruht auf deinen eigenen Tagesbestätigungen innerhalb einer gestarteten Challenge."):"Wird aus deinen vorhandenen FitRocket-Einträgen berechnet. Schritte allein zählen nicht als Training. Es gibt keine zusätzlichen Ernährungs- oder Pet-Punkte."));
+        JSONObject award=store.read().optJSONObject("unlocked").optJSONObject(medal.id);boolean earned=award!=null;
+        LinearLayout box=card();FitRocketMedalView art=new FitRocketMedalView(activity,medal.art,earned);box.addView(art,new LinearLayout.LayoutParams(-1,dp(180)));
+        if(earned){
+            box.addView(title(medal.title,22));box.addView(text(medal.description,16));
+            box.addView(caption("Freigeschaltet am "+LocalDate.parse(award.optString("earnedOn")).format(DATE)));
+            box.addView(caption("Challenges".equals(medal.category)?("water".equals(medal.metric)?"Wird während einer gestarteten Wasser-Challenge aus deinen Wassereinträgen berechnet.":"Beruht auf deinen eigenen Tagesbestätigungen innerhalb einer gestarteten Challenge."):"Wird aus deinen vorhandenen FitRocket-Einträgen berechnet. Schritte allein zählen nicht als Training. Es gibt keine zusätzlichen Ernährungs- oder Pet-Punkte."));
+        }else{
+            box.addView(title("Geheime Medaille",22));box.addView(text("Hier wartet eine kleine Überraschung auf dich. Motiv, Name und Einzelheiten werden erst beim Freischalten enthüllt.",16));
+            box.addView(caption("Sammle in deinem Tempo weiter – mit Challenges und deinen gemeinsamen FitRocket-Momenten."));
+        }
         ScrollView scroll=new ScrollView(activity);scroll.addView(box);if(earned)store.seen(medal.id);
-        AlertDialog dialog=new AlertDialog.Builder(activity).setView(scroll).setPositiveButton("Schön!",null).create();dialog.setOnDismissListener(d->cabinet());dialog.show();
+        AlertDialog dialog=new AlertDialog.Builder(activity).setView(scroll).setPositiveButton(earned?"Schön!":"Ich bin gespannt!",null).create();dialog.setOnDismissListener(d->cabinet());dialog.show();
         if(earned&&FitRocketGalaxy.motion(activity)){art.setScaleX(.9f);art.setScaleY(.9f);art.animate().scaleX(1).scaleY(1).setDuration(300).start();}
     }
 }
