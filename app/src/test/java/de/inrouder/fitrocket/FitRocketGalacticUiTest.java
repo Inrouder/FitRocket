@@ -164,6 +164,8 @@ public class FitRocketGalacticUiTest {
         FitRocketNoSugarGuard.Result review=FitRocketNoSugarGuard.prepare(challenges.read(),reviewedMeal,Collections.emptyList(),Collections.emptyList(),LocalDate.now());assertNotNull(review);
         reviewedMeal.put(FitRocketNoSugarGuard.KEY,review.meal.getJSONObject(FitRocketNoSugarGuard.KEY));
         prefs.edit().putString("challenges",review.state.toString()).putString("meals",new JSONArray(list("meals")).toString()).commit();
+        JSONArray favoriteBackup=new JSONArray().put(new JSONObject().put("favoriteId","BACKUP-FAVORITE").put("name","Backup-Favorit").put("foodId","").put("points",2.8).put("referenceQuantity",120).put("quantityUnit","g").put("note","Notiz vollständig erhalten").put("futureField","keep"));
+        prefs.edit().putString("favoriteMeals",favoriteBackup.toString()).commit();
         File output=new File(activity.getCacheDir(),"galactic-test-backup.json");Intent data=new Intent().setData(android.net.Uri.fromFile(output));
         Field export=MainActivity.class.getDeclaredField("EXPORT_REQUEST");export.setAccessible(true);activity.onActivityResult(export.getInt(null),Activity.RESULT_OK,data);
         String json=new String(java.nio.file.Files.readAllBytes(output.toPath()),java.nio.charset.StandardCharsets.UTF_8);JSONObject backup=new JSONObject(json);
@@ -171,10 +173,11 @@ public class FitRocketGalacticUiTest {
         assertEquals("galactic",backup.getString("appearance"));assertFalse(backup.getBoolean("galaxyMotion"));assertFalse(json.contains("SYNTHETIC-NOT-A-REAL-KEY"));
         assertEquals(encoded,backup.getJSONArray("savedAiRecipes").getJSONObject(0).getString("imageData"));
         String meals=prefs.getString("meals",""),pet=prefs.getString("pet",""),fasting=prefs.getString("fasting","");
-        prefs.edit().putString("challenges",FitRocketChallenges.empty().toString()).putString("meals","[]").putString("pet","{}").putString("fasting",FitRocketFasting.empty().toString()).putBoolean("galaxyMotion",true).commit();
+        prefs.edit().putString("challenges",FitRocketChallenges.empty().toString()).putString("meals","[]").putString("favoriteMeals","[]").putString("pet","{}").putString("fasting",FitRocketFasting.empty().toString()).putBoolean("galaxyMotion",true).commit();
         Field imported=MainActivity.class.getDeclaredField("IMPORT_REQUEST");imported.setAccessible(true);activity.onActivityResult(imported.getInt(null),Activity.RESULT_OK,data);
         AlertDialog confirm=ShadowAlertDialog.getLatestAlertDialog();assertEquals("Importieren",confirm.getButton(-1).getText().toString());confirm.getButton(-1).performClick();idle();
         assertEquals(challengeBackup,prefs.getString("challenges",""));
+        assertEquals(favoriteBackup.toString(),prefs.getString("favoriteMeals",""));invoke("favoritesScreen");assertNotNull(root().findViewWithTag("favorite-card:0"));assertNotNull(find(root(),"★ Backup-Favorit"));
         assertEquals(meals,prefs.getString("meals",""));assertEquals(pet,prefs.getString("pet",""));assertEquals(fasting,prefs.getString("fasting",""));assertFalse(prefs.getBoolean("galaxyMotion",true));
         JSONObject restored=new JSONArray(prefs.getString("savedAiRecipes","[]")).getJSONObject(0);assertTrue(restored.has("imageFile"));
         File file=new File(activity.getFilesDir(),"recipe_photos/"+restored.getString("imageFile"));assertTrue("Restored local photo: "+file,file.isFile());assertEquals(12,BitmapFactory.decodeFile(file.getAbsolutePath()).getWidth());

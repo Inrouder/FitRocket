@@ -1,5 +1,12 @@
 # FitRocket – Versionshinweise
 
+## 0.20.3 – Vollständige, scrollbar erreichbare Favoriten
+
+- Galaktik-Favoritenfilter liest `favoriteMeals` direkt statt nur Katalogprodukte anhand ihrer IDs. Manuelle, KI- und Rezeptmahlzeiten sowie Favoriten mit inzwischen fehlendem Produkt bleiben sichtbar. Unterschiedliche gespeicherte Mengen zum selben Produkt werden nicht zusammengefasst; keine Suchtreffergrenze.
+- Trefferzahl und Suche in Namen/Notizen/Mahlzeitengruppen, auch mit einem Buchstaben. Durchgängige sichtbare Scrollleiste im Favoritenfilter und in der Favoritenverwaltung; letzter Eintrag oberhalb der Navigation erreichbar. Bestehende Suchbegriffe bleiben beim Drehen erhalten.
+- Gemeinsame Karten und bisherige Mengen-/Notiz-/Löschaktionen verwenden die konkrete gespeicherte Mahlzeit. Fehlerhafte optionale Alt-Referenzen verdecken keine nachfolgenden Einträge; eine gültige Referenz wird beim Buchen ausdrücklich abgefragt.
+- Keine Speicher-/Backup-Migration, kein Löschen oder Umschreiben vorhandener Favoriten beim Anzeigen. Backup-Schema 8, Punktregeln und übrige Funktionen bleiben unverändert. Versionscode 61.
+
 ## 0.20.2 – Medaillen und Pet-Formen als Überraschung
 
 - Alle gesperrten Medaillen erhalten denselben neutralen Fragezeichen-Platzhalter statt einer erkennbaren entsättigten Vorschau. Namen, Kategorien, konkrete Fortschrittswerte, Bedingungen und Vorlesetexte bleiben bis zur Freischaltung geheim. Challenge-Karten und Begrüßung zeigen ebenfalls nur verdiente Motive.

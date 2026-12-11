@@ -1,0 +1,15 @@
+# Favoriten vollständig anzeigen – v0.20.3
+
+Der Galaktik-Filter **Suche → Favoriten** verwendet jetzt die gespeicherten Mahlzeiten aus `favoriteMeals`. Vorher wurden lediglich vorhandene Katalogprodukte mit passenden foodIds gezeigt und anschließend auf acht Treffer ohne Suchtext bzw. 70 mit Suchtext begrenzt. Eigene Gerichte, manuelle Mahlzeiten, KI-/Rezeptfavoriten und inzwischen nicht mehr im Katalog vorhandene Produkte fielen dadurch aus der Anzeige. Verschiedene Favoriten desselben Produkts konnten außerdem durch die Namens-Deduplizierung verschwinden. Diese Darstellung sagte nichts darüber aus, ob der Favorit tatsächlich gespeichert war.
+
+Jetzt bleibt jeder gespeicherte Favorit ein eigener Eintrag, in seiner bisherigen Reihenfolge. Die bestehende Obergrenze von 300 gespeicherten Favoriten wird nicht verändert; innerhalb der Sammlung gibt es keine zusätzliche Ergebnisgrenze. Die Anzeige nennt Treffer und Gesamtzahl. Suche berücksichtigt Namen, Notizen und Mahlzeitengruppe, auch bei einem einzelnen Buchstaben. Bei einer erfolglosen Suche verweist der Hinweis auf das Leeren des Suchfelds. Der bestehende Suchtext und Filter bleiben beim Drehen erhalten.
+
+Die Favoriten benutzen die normale äußere Scrollfläche mit dauerhaft sichtbarer Scrollleiste; kein verschachteltes Scrollfeld. Beim Antippen öffnet sich die Mengenwahl für genau den gespeicherten Favoriten, einschließlich Notiz, Referenzmenge, Einheit und Mahlzeitengruppe. Die Buchung verwendet weiterhin das im Tagebuch gewählte Datum und die bisherigen lokalen Punktregeln. Mehrere Favoriten zum selben Produkt bleiben getrennt. Notizen bearbeiten und bestätigtes Entfernen sind weiterhin über die Favoritenverwaltung erreichbar (Tagebuch, Kochbuch und Profil). Auch diese Seite hat eine sichtbare Scrollleiste.
+
+Ungültige optionale Mengen in Alt-Einträgen dürfen die nachfolgenden Karten nicht verdecken. Solche Favoriten werden angezeigt und verlangen beim Buchen eine gültige ursprüngliche Referenzmenge. Erst die bestätigte Buchung speichert die ausdrücklich ergänzte Referenz. Gespeicherte Punkte, Notizen, Kennungen und unbekannte optionale Metadaten werden beim Anzeigen nicht umgeschrieben. Es gibt keine Datenmigration, keine Katalogänderung und keine neue KI-/Netzwerkanfrage. Backup-Format 8 und Freischaltungen/Pet/Fasten/No Sugar bleiben erhalten.
+
+## Prüfung
+
+Acht native Robolectric-Tests prüfen die beschriebenen Listen-, Mengen-, Datums-, Notiz-, Scroll- und Rotationsfälle einschließlich 80/300 Favoriten, API 26 klassisch und Schriftfaktor 2. Der vollständige Backup-Roundtrip erhält Notiz, Referenz und optionale Metadaten zusammen mit Fotos, Pet, Fasten und No-Sugar-Hinweis. Normale und große Galaktik-Ansichten sowie die klassische Liste werden visuell geprüft. Keine Installation auf einem physischen Telefon und keine echten Nutzerdaten oder Live-KI-Anfragen in den Tests.
+
+Lokal geprüft: **322 Tests bestanden**, 0 Fehler/Skip; Debug-Build erfolgreich, Android Lint **0 Fehler/188 Warnungen**. Die nativen Galaktik-/klassischen Ansichten wurden visuell kontrolliert.

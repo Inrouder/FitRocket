@@ -1043,19 +1043,27 @@ public class MainActivity extends Activity {
     results.setTag("galaxy-food-results");page.addView(results);
     refresh[0]=()->{
       results.removeAllViews();String q=query.getText().toString().toLowerCase(Locale.GERMAN).trim();
-      boolean zero=selected[0]==0;resultHeading.setText(zero?"Alle ZeroPoints-Produkte":"Suchergebnisse");
-      if(page.getParent() instanceof ScrollView){ScrollView scrolling=(ScrollView)page.getParent();scrolling.setVerticalScrollBarEnabled(zero);scrolling.setScrollbarFadingEnabled(!zero);}
-      if(q.length()==1){results.addView(label("Mindestens zwei Buchstaben eingeben.",13));return;}
-      Set<String> favoriteIds=new HashSet<>();JSONArray favorites=favoriteItems();for(int k=0;k<favorites.length();k++){
-        JSONObject favorite=favorites.optJSONObject(k);if(favorite!=null)favoriteIds.add(favorite.optString("foodId"));
+      boolean zero=selected[0]==0,favoriteMode=selected[0]==2;resultHeading.setText(zero?"Alle ZeroPoints-Produkte":"Suchergebnisse");
+      if(page.getParent() instanceof ScrollView){ScrollView scrolling=(ScrollView)page.getParent();scrolling.setVerticalScrollBarEnabled(zero||favoriteMode);scrolling.setScrollbarFadingEnabled(!(zero||favoriteMode));}
+      if(favoriteMode){
+        JSONArray favorites=favoriteItems();int shown=0,total=0;
+        for(int i=0;i<favorites.length();i++){
+          JSONObject favorite=favorites.optJSONObject(i);if(favorite==null)continue;total++;
+          String haystack=(favorite.optString("name")+" "+favorite.optString("note")+" "+favorite.optString("group")).toLowerCase(Locale.GERMAN);
+          if(!q.isEmpty()&&!haystack.contains(q))continue;
+          LinearLayout row=favoriteCard(favorite,false);row.setTag("favorite-result:"+i);results.addView(row);shown++;
+        }
+        resultHeading.setText("Favoriten · "+shown+" / "+total);
+        if(shown==0)results.addView(label(total==0?"Noch keine Favoriten gespeichert. Speichere eine gebuchte Mahlzeit als Favorit.":"Keine Favoriten für diese Suche. Leere das Suchfeld, um alle anzuzeigen.",14));
+        results.addView(label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",11));return;
       }
+      if(q.length()==1){results.addView(label("Mindestens zwei Buchstaben eingeben.",13));return;}
       ArrayList<JSONObject> source=new ArrayList<>(foods);String[] featured={"FRZERO001","ZP007","FRZERO002"};
       source.sort((a,b)->{int ai=9,bi=9;for(int k=0;k<featured.length;k++){if(featured[k].equals(a.optString("id")))ai=k;if(featured[k].equals(b.optString("id")))bi=k;}return Integer.compare(ai,bi);});
       int shown=0;Set<String> names=new HashSet<>();
       for(JSONObject food:source){
         JSONObject f=FitRocketZeroPoints.apply(food);
         if(selected[0]==0&&!"basic".equals(f.optString("status")))continue;
-        if(selected[0]==2&&!favoriteIds.contains(f.optString("id")))continue;
         String haystack=(f.optString("name")+" "+f.optString("alias")+" "+f.optString("category")).toLowerCase(Locale.GERMAN);
         if(!q.isEmpty()&&!haystack.contains(q))continue;
         if(!names.add(FitRocketAiRules.normalize(f.optString("name"))))continue;
@@ -1072,7 +1080,7 @@ public class MainActivity extends Activity {
         shown++;if(!zero&&shown>=(q.isEmpty()?8:70))break;
       }
       if(zero)resultHeading.setText("ZeroPoints · "+shown+" Produkte");
-      if(shown==0){results.addView(label(selected[0]==2?"Noch keine passenden Favoriten. Speichere eine gebuchte Mahlzeit als Favorit.":"Keine Treffer. Du kannst dein Lebensmittel selbst ergänzen.",14));}
+      if(shown==0){results.addView(label("Keine Treffer. Du kannst dein Lebensmittel selbst ergänzen.",14));}
       TextView date=label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",11);date.setTextColor(muted());results.addView(date);
     };
     query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){lastFoodQuery=s.toString();refresh[0].run();}public void afterTextChanged(Editable s){}});
@@ -3086,7 +3094,7 @@ public class MainActivity extends Activity {
     final String[] groups={"Frühstück","Mittagessen","Abendessen","Snack","Getränke"};
     JSONObject food=findFoodById(fav.optString("foodId"));
     final String unit=favoriteUnit(fav,food);
-    double known=FitRocketFavoriteMath.referenceQuantity(fav,food);
+    double known=favoriteReference(fav,food);
     boolean missing=!(Double.isFinite(known)&&known>0);
     LinearLayout form=galactic()?new FitRocketGalaxy.Column(this,8):new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
     form.setPadding(dp(20),dp(10),dp(20),dp(10));
@@ -3162,46 +3170,41 @@ public class MainActivity extends Activity {
     dialog.show();
   }
 
+  /** Bad optional legacy quantities must not hide this favorite or the following records. */
+  private double favoriteReference(JSONObject favorite,JSONObject food){
+    try{return FitRocketFavoriteMath.referenceQuantity(favorite,food);}catch(IllegalArgumentException e){return Double.NaN;}
+  }
+  private LinearLayout favoriteCard(JSONObject fav,boolean management){
+    JSONObject food=findFoodById(fav.optString("foodId"));double ref=favoriteReference(fav,food);String unit=favoriteUnit(fav,food);
+    LinearLayout box=card(Color.WHITE);box.addView(label("★ "+fav.optString("name"),16));
+    box.addView(label(fav.optString("group","Snack")+
+      (Double.isFinite(ref)?" · bisher "+String.format(Locale.GERMAN,"%.0f",ref)+" "+unit+" / "+pt(pts(fav))+" P":" · Referenzmenge einmal festlegen"),12));
+    if(!fav.optString("note","").isEmpty()){
+      TextView note=label("📝 "+fav.optString("note"),13);note.setMaxLines(management?5:2);note.setEllipsize(android.text.TextUtils.TruncateAt.END);box.addView(note);
+    }
+    if(management){
+      action(box,fav.optString("note","").isEmpty()?"📝 Notiz hinzufügen":"📝 Notiz bearbeiten",()->editFavoriteNote(fav));
+      action(box,"Menge wählen und eintragen",()->bookFavoriteDialog(fav));
+      action(box,"Aus Favoriten entfernen",()->new AlertDialog.Builder(this).setTitle("Favorit entfernen?")
+        .setMessage("Bisherige Tagebucheinträge bleiben erhalten.").setPositiveButton("Entfernen",(d,w)->removeFavorite(fav)).setNegativeButton("Abbrechen",null).show());
+    }else{
+      TextView hint=label("Menge wählen und eintragen ›",13);hint.setTextColor(galactic()?FitRocketGalaxy.CYAN:ink());box.addView(hint);
+      box.setFocusable(true);box.setOnClickListener(v->bookFavoriteDialog(fav));box.setContentDescription(fav.optString("name")+". Gespeicherter Favorit. Menge wählen und eintragen.");
+    }
+    return box;
+  }
   private void favoritesScreen(){
     shell("Favoriten");
+    if(page.getParent() instanceof ScrollView){ScrollView scroll=(ScrollView)page.getParent();scroll.setVerticalScrollBarEnabled(true);scroll.setScrollbarFadingEnabled(false);}
     page.addView(label("Eintragen für "+pretty(mealBookingDate())+" · Datum im Tagebuch wählen",13));
-    LinearLayout intro=card(LAV);
-    intro.addView(label("★ Deine gespeicherten Mahlzeiten",19));
-    intro.addView(label("Wähle bei jedem Eintrag erneut die Menge in Gramm oder "+
-      "Millilitern. Die Punkte werden automatisch angepasst. Du kannst zu jedem Favoriten eine Notiz speichern.",13));
-    page.addView(intro);
-    JSONArray list=favoriteItems();
+    JSONArray list=favoriteItems();LinearLayout intro=card(LAV);intro.addView(label("★ Deine gespeicherten Mahlzeiten",19));
+    intro.addView(label(list.length()+" gespeicherte Favoriten · Wähle die Menge beim Eintragen erneut. Punkte werden angepasst; Notizen kannst du hier bearbeiten.",13));page.addView(intro);
     if(list.length()==0){
-      LinearLayout empty=card(Color.WHITE);
-      empty.addView(label("Noch keine Favoriten vorhanden.",15));
-      empty.addView(label("Tippe im Tagebuch auf eine Mahlzeit und wähle "+
-          "„Als Favorit speichern“.",13));
-      page.addView(empty);return;
+      LinearLayout empty=card(Color.WHITE);empty.addView(label("Noch keine Favoriten vorhanden.",15));
+      empty.addView(label("Tippe im Tagebuch auf eine Mahlzeit und wähle „Als Favorit speichern“.",13));page.addView(empty);return;
     }
-    for(int i=0;i<list.length();i++){
-      JSONObject fav=list.optJSONObject(i);if(fav==null)continue;
-      JSONObject food=findFoodById(fav.optString("foodId"));
-      double ref=FitRocketFavoriteMath.referenceQuantity(fav,food);
-      String unit=favoriteUnit(fav,food);
-      LinearLayout box=card(Color.WHITE);
-      box.addView(label("★ "+fav.optString("name"),16));
-      box.addView(label(fav.optString("group","Snack")+
-        (Double.isFinite(ref)?" · bisher "+String.format(Locale.GERMAN,"%.0f",ref)+
-          " "+unit+" / "+pt(pts(fav))+" P":" · Referenzmenge einmal festlegen"),12));
-      if(!fav.optString("note","").isEmpty()){
-        TextView savedNote=label("📝 "+fav.optString("note"),13);
-        savedNote.setMaxLines(5);
-        box.addView(savedNote);
-      }
-      action(box,fav.optString("note","").isEmpty()?"📝 Notiz hinzufügen":"📝 Notiz bearbeiten",
-        ()->editFavoriteNote(fav));
-      action(box,"Menge wählen und eintragen",()->bookFavoriteDialog(fav));
-      action(box,"Aus Favoriten entfernen",()->new AlertDialog.Builder(this)
-        .setTitle("Favorit entfernen?")
-        .setMessage("Bisherige Tagebucheinträge bleiben erhalten.")
-        .setPositiveButton("Entfernen",(d,w)->removeFavorite(fav))
-        .setNegativeButton("Abbrechen",null).show());
-      page.addView(box);
+    for(int i=0;i<list.length();i++){JSONObject favorite=list.optJSONObject(i);if(favorite==null)continue;
+      LinearLayout box=favoriteCard(favorite,true);box.setTag("favorite-card:"+i);page.addView(box);
     }
   }
 

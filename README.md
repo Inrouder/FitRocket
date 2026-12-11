@@ -17,7 +17,13 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.20.2. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.3. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.3 – Alle Favoriten erreichbar
+
+- Der Galaktik-Suchfilter „Favoriten“ zeigt jetzt tatsächlich gespeicherte Mahlzeiten: auch eigene Gerichte, KI-/Rezeptfavoriten und mehrere Portionen desselben Produkts. Keine Begrenzung auf acht bzw. 70 Suchtreffer.
+- Vollständig scrollbar mit sichtbarer Scrollleiste und Trefferzahl. Suche nach Namen, Notizen und Mahlzeitengruppe; beim Antippen bleibt die gespeicherte Mengenreferenz erhalten.
+- Notizen, Buchung, Punkte und bisherige Daten bleiben erhalten; keine Datenmigration. [Details](docs/FAVORITES.md) · [Release-Notizen](docs/releases/v0.20.3.md).
 
 ## FitRocket v0.20.2 – Kleine Geheimnisse
 
