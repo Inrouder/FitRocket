@@ -165,7 +165,10 @@ public class FitRocketGalacticUiTest {
         reviewedMeal.put(FitRocketNoSugarGuard.KEY,review.meal.getJSONObject(FitRocketNoSugarGuard.KEY));
         prefs.edit().putString("challenges",review.state.toString()).putString("meals",new JSONArray(list("meals")).toString()).commit();
         JSONArray favoriteBackup=new JSONArray().put(new JSONObject().put("favoriteId","BACKUP-FAVORITE").put("name","Backup-Favorit").put("foodId","").put("points",2.8).put("referenceQuantity",120).put("quantityUnit","g").put("note","Notiz vollständig erhalten").put("futureField","keep"));
-        prefs.edit().putString("favoriteMeals",favoriteBackup.toString()).commit();
+        JSONObject preparationSource=new FitRocketProductLookup.Product("87654321","Bio Vollkorn-Muscheln","","500 g",350.0,.5,3.5,12.0,2.0,"Vollkornmehl, Zucker").toFood();
+        JSONObject preparedMeal=new JSONObject().put("name","Vollkornnudeln gekocht").put("foodId","CALC011").put("date",LocalDate.now().toString()).put("points",3).put("quantity",100).put("quantityUnit","g");FitRocketPreparation.record(preparationSource,preparedMeal,true);list("meals").add(preparedMeal);
+        favoriteBackup.getJSONObject(0).put("foodId","CALC011").put("points",3);FitRocketPreparation.copy(preparedMeal,favoriteBackup.getJSONObject(0));
+        prefs.edit().putString("favoriteMeals",favoriteBackup.toString()).putString("meals",new JSONArray(list("meals")).toString()).commit();
         File output=new File(activity.getCacheDir(),"galactic-test-backup.json");Intent data=new Intent().setData(android.net.Uri.fromFile(output));
         Field export=MainActivity.class.getDeclaredField("EXPORT_REQUEST");export.setAccessible(true);activity.onActivityResult(export.getInt(null),Activity.RESULT_OK,data);
         String json=new String(java.nio.file.Files.readAllBytes(output.toPath()),java.nio.charset.StandardCharsets.UTF_8);JSONObject backup=new JSONObject(json);

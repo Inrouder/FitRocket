@@ -17,7 +17,13 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.20.3. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.4. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.4 – Nudeln und Reis passend zum Wiegezustand
+
+- Bei passenden gescannten Nudeln/Reis vor dem Buchen ausdrücklich zwischen Packungswerten und „Gekocht gewogen“ wählen. Gekochte Portionen verwenden eine passende bestehende Bibliotheksreferenz, klar als allgemeiner Schätzwert gekennzeichnet.
+- Keine pauschale Trocken-/Kochgewichts-Umrechnung und keine Änderung der Packungsnährwerte. Zutatenlisten bleiben für No Sugar und Favoriten erhalten; alte Mahlzeiten werden nicht automatisch verändert.
+- Auswahl und Menge überstehen Rotation, klassische Formulare sind scrollbar. [Details](docs/COOKED_WEIGHT.md) · [Release-Notizen](docs/releases/v0.20.4.md).
 
 ## FitRocket v0.20.3 – Alle Favoriten erreichbar
 

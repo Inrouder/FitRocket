@@ -1,5 +1,12 @@
 # FitRocket – Versionshinweise
 
+## 0.20.4 – Wiegezustand bei gescannten Nudeln und Reis
+
+- Explizite Wahl zwischen Packungswerten und einer gekochten Bibliotheksreferenz bei erkannten einfachen Barcode-Nudeln/Reis. Ohne vollständige Auswahl wird nichts gebucht; mehrere passende Referenzen werden nicht stillschweigend gewählt. Vollkorn-Muscheln werden als Pasta berücksichtigt, Meeresfrüchte, gefüllte Nudeln, Soßen, Fertiggerichte und fehlende Referenzen nicht pauschal ersetzt.
+- Berechnung verwendet weiterhin die tatsächlichen Nährwerte der gewählten Quelle und die eingegebenen Gramm, mit einmaliger Rundung. Keine erfundene Wasseraufnahme, keine feste 4-Punkte-Regel, keine Änderung an Barcode-/Katalogdaten oder alten Buchungen. Barcode-Zusammenfassung zeigt Zehntelpunkte wie die Buchung.
+- Wahl und Quellhinweise werden beim neuen Eintrag protokolliert. Originale Zutatenlisten bleiben für No Sugar erhalten und werden mit der Herkunft über Favoriten/Backup weitergegeben. Neue optionale Mahlzeit-/Favoriten-Metadaten, Backup-Format 8 und Formeln unverändert.
+- Neue Formularfelder erhalten eigene Bundle-Schlüssel; bisherige Mengen-/Gruppenfelder werden beim Drehen bzw. Wiederherstellen älterer Formulare nicht verschoben. Klassische Form scrollt; Galaktik-Form zeigt bei aktiver Auswahl eine Scrollleiste. Versionscode 62.
+
 ## 0.20.3 – Vollständige, scrollbar erreichbare Favoriten
 
 - Galaktik-Favoritenfilter liest `favoriteMeals` direkt statt nur Katalogprodukte anhand ihrer IDs. Manuelle, KI- und Rezeptmahlzeiten sowie Favoriten mit inzwischen fehlendem Produkt bleiben sichtbar. Unterschiedliche gespeicherte Mengen zum selben Produkt werden nicht zusammengefasst; keine Suchtreffergrenze.

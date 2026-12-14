@@ -223,17 +223,20 @@ public class MainActivity extends Activity {
     out.putBoolean("galaxyAiAdvanced",galaxyAiAdvanced);out.putBoolean("galaxyActivityAdvanced",galaxyActivityAdvanced);
     if(galaxyDetail!=null&&galaxyDetailForm!=null){
       out.putString("galaxyDetail",galaxyDetail.toString());out.putString("galaxyDetailKind",galaxyDetailKind);
+      FitRocketPreparationUi.save(out,galaxyDetailForm);
       ArrayList<View> fields=new ArrayList<>();galaxyFields(galaxyDetailForm,fields);
       for(int i=0;i<fields.size();i++){View v=fields.get(i);if(v instanceof Spinner)out.putInt("galaxyForm"+i,((Spinner)v).getSelectedItemPosition());else out.putString("galaxyForm"+i,((EditText)v).getText().toString());}
     }
     super.onSaveInstanceState(out);
   }
   private void galaxyFields(View view,List<View> into){
+    if(FitRocketPreparationUi.isSelector(view))return;
     if(view instanceof EditText||view instanceof Spinner){into.add(view);return;}
     if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)galaxyFields(((ViewGroup)view).getChildAt(i),into);
   }
   private void restoreGalaxyForm(Bundle state){
     if(galaxyDetailForm==null)return;ArrayList<View> fields=new ArrayList<>();galaxyFields(galaxyDetailForm,fields);
+    FitRocketPreparationUi.restore(state,galaxyDetailForm);
     for(int i=0;i<fields.size();i++)if(fields.get(i) instanceof Spinner&&state.containsKey("galaxyForm"+i)){((Spinner)fields.get(i)).setTag(state.getInt("galaxyForm"+i));((Spinner)fields.get(i)).setSelection(state.getInt("galaxyForm"+i));}
     galaxyDetailForm.post(()->{for(int i=0;i<fields.size();i++)if(fields.get(i) instanceof EditText&&state.containsKey("galaxyForm"+i))((EditText)fields.get(i)).setText(state.getString("galaxyForm"+i));});
   }
@@ -348,7 +351,8 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(MainActivity.this).setTitle("Produkt gefunden")
               .setMessage(product.name+(product.brand.isEmpty()?"":" · "+product.brand)
                 +"\n"+String.format(Locale.GERMAN,"%.0f kcal / 100 g",product.kcal)
-                +"\nFitRocket: ca. "+product.points(100)+" P / 100 g"
+                 +"\nFitRocket nach Packungswerten: "+pt(FitRocketPointLedger.food(food,100))+" P / 100 g"
+                +(FitRocketPreparation.cookedChoices(food,foods).isEmpty()?"":"\nFür eine gekocht gewogene Menge wähle bei der Portion eine passende gekochte Bibliotheksreferenz.")
                 +"\nBitte Nährwertetikett mit den Angaben vergleichen.")
               .setPositiveButton("Portion auswählen",(d,w)->foodDialog(food))
               .setNeutralButton("Nährwerte korrigieren",(d,w)->editBarcodeProduct(product))
@@ -1162,6 +1166,7 @@ public class MainActivity extends Activity {
     content.setPadding(dp(20),dp(8),dp(20),dp(8));
     content.addView(label(f.optString("name"),18));
     hint(content,"Berechnung anhand der hinterlegten Nährwerte je 100 "+unit+".");
+    FitRocketPreparationUi preparation=new FitRocketPreparationUi(this,content,f,foods);
     Spinner mode=new Spinner(this);
     mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,
         new String[]{"Portionen (je 100 "+unit+")","Menge in "+unit+" (genau)"}));
@@ -1174,11 +1179,13 @@ public class MainActivity extends Activity {
     Runnable refresh=()->{
       boolean inGrams=mode.getSelectedItemPosition()==1;
       qty.setHint(inGrams?"Menge in "+unit:"Anzahl Portionen");
+      if(!preparation.ready()){preview.setText("Bitte Wiegezustand und passende Referenz auswählen.");return;}
       try{
+        JSONObject selectedFood=preparation.effective();
         double amount=FitRocketFavoriteMath.positive(num(qty.getText().toString()));
         double grams=inGrams?amount:amount*100;
-        preview.setText(pt(FitRocketPointLedger.food(f,grams))+" P für "+
-          FitRocketFoodDisplay.quantityLabel(f,grams));
+        preview.setText(pt(FitRocketPointLedger.food(selectedFood,grams))+" P für "+
+          FitRocketFoodDisplay.quantityLabel(selectedFood,grams));
       }catch(Exception ignored){preview.setText("Bitte eine Menge eingeben.");}
     };
     mode.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
@@ -1187,25 +1194,29 @@ public class MainActivity extends Activity {
       }
       public void onNothingSelected(android.widget.AdapterView<?> p){}
     });
-    qty.addTextChangedListener(valueWatcher(refresh));
+    qty.addTextChangedListener(valueWatcher(refresh));preparation.onChange(refresh);
     refresh.run();
+    ScrollView formScroll=new ScrollView(this);formScroll.addView(content);
     AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Lebensmittel eintragen")
-      .setView(content).setNegativeButton("Abbrechen",null)
+      .setView(formScroll).setNegativeButton("Abbrechen",null)
       .setPositiveButton("Eintragen",null).create();
     View.OnClickListener bookNutrition=btn->{
+      if(!preparation.ready()){msg("Bitte Wiegezustand und passende Referenz auswählen.");return;}
       try{
+        JSONObject selectedFood=preparation.effective();
         double amount=FitRocketFavoriteMath.positive(num(qty.getText().toString()));
         double grams=mode.getSelectedItemPosition()==1?amount:amount*100;
-        double score=FitRocketPointLedger.food(f,grams);
-        addMeal(f.optString("name")+" ("+FitRocketFoodDisplay.quantityLabel(f,grams)+")",
-          score,f.optString("id"),"Nährwertschätzung",group.getSelectedItem().toString());
+        double score=FitRocketPointLedger.food(selectedFood,grams);
+        addMeal(selectedFood.optString("name")+" ("+FitRocketFoodDisplay.quantityLabel(selectedFood,grams)+")",
+          score,selectedFood.optString("id"),(preparation.cooked()?"Bibliotheksreferenz · gekocht":"Nährwertschätzung"),group.getSelectedItem().toString());
         if(!meals.isEmpty()){
           JSONObject saved=meals.get(meals.size()-1);
-          saved.put("baseName",f.optString("name"));
+          saved.put("baseName",selectedFood.optString("name"));
           saved.put("quantity",grams);
           saved.put("quantityUnit",unit);
           saved.put("referenceQuantity",100);
-          saved.put("referencePoints",FitRocketPointLedger.food(f,100));
+          saved.put("referencePoints",FitRocketPointLedger.food(selectedFood,100));
+          preparation.record(saved);
           persist("meals",meals);
         }
         dialog.dismiss();afterMealAdded();
@@ -1216,6 +1227,7 @@ public class MainActivity extends Activity {
       galaxyFoodForm(f,content,bookNutrition);
       mode.setSelection(1);qty.setText("100");
       galaxyAmounts(content,mode,qty,refresh,unit);
+      if(preparation.active()&&page.getParent() instanceof ScrollView){ScrollView scroll=(ScrollView)page.getParent();scroll.setVerticalScrollBarEnabled(true);scroll.setScrollbarFadingEnabled(false);}
     }else dialog.show();
   }
 
@@ -2946,6 +2958,7 @@ public class MainActivity extends Activity {
         new JSONArray(meal.getJSONArray("aiIngredients").toString()));
       if(meal.has("aiUncertainty"))favorite.put("aiUncertainty",
         meal.optString("aiUncertainty"));
+      FitRocketPreparation.copy(meal,favorite);
       all.put(favorite);
       if(!prefs.edit().putString("favoriteMeals",all.toString()).commit())
         throw new IllegalStateException("Speichern fehlgeschlagen");
@@ -3084,6 +3097,7 @@ public class MainActivity extends Activity {
         entry.put("aiIngredients",ingredients);
         entry.put("aiUncertainty",favorite.optString("aiUncertainty",""));
       }
+      FitRocketPreparation.copy(favorite,entry);
       meals.add(entry);persist("meals",meals);pendingNoSugarMeal=entry;
       msg("Favorit mit "+pt(points)+" Punkten eingetragen.");
       afterMealAdded();
