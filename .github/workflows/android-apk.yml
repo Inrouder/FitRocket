@@ -45,6 +45,9 @@ jobs:
       - name: Android unit tests, lint and build debug APK
         run: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --no-daemon --stacktrace
 
+      - name: Summarize Android test and lint results
+        run: python3 scripts/summarize_android_checks.py
+
       - name: Upload Android UI previews and unit test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -116,8 +119,11 @@ jobs:
           gradle :app:assembleRelease --no-daemon --stacktrace
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK" > /dev/null
-          echo "Signed APK passed apksigner verification."
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/fitrocket-certificate.txt"
+          SIGNER=$(sed -nE 's/Signer #1 certificate SHA-256 digest: ([0-9a-f]+)/\1/p' "$RUNNER_TEMP/fitrocket-certificate.txt")
+          test "$SIGNER" = "f3179d3ae528fd2a3a23b3ba4eb18615167070015fe75f9173ab0e90d583233f"
+          echo "Signed APK passed verification with the existing FitRocket certificate: $SIGNER"
+          sha256sum "$APK"
 
       - name: Upload signed release APK
         if: steps.signing.outputs.enabled == 'true'
@@ -178,3 +184,16 @@ jobs:
             --target "$GITHUB_SHA" --title "FitRocket $TAG" \
             --notes-file "$NOTES" --latest
           echo "Signed release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+
+      - name: Verify public APK and latest update metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -nE 's/.*versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts | head -n1)
+          export FITROCKET_EXPECTED_TAG="v$VERSION"
+          curl --fail --location --silent --show-error --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$FITROCKET_EXPECTED_TAG/FitRocket.apk" --output /tmp/FitRocket-public.apk
+          cmp /tmp/FitRocket.apk /tmp/FitRocket-public.apk
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > /tmp/fitrocket-latest.json
+          python3 scripts/verify_public_release.py

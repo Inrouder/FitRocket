@@ -1,5 +1,13 @@
 # FitRocket – Versionshinweise
 
+## 0.20.5 – Rechnen in Mengen- und Zahlenfeldern
+
+- Direkte Grundrechenarten mit Klammern, Dezimalkomma/-punkt und üblichen Multiplikations-/Divisionszeichen. Beispielsweise `200 : 4` ergibt 50 g. Vorschau, Buchung, Favoriten und Schritt-Tasten verwenden dasselbe Ergebnis; beim Drehen bleibt die Rechnung im Formular erhalten.
+- Zahlenfelder für Nährwerte, Portionen, Gewicht, Ziele/Einstellungen, Training und Pet-Futter unterstützen dieselbe Eingabe. Integer-Felder akzeptieren ausschließlich ganze Ergebnisse. EAN/UPC-Eingabe und andere Texte bleiben getrennt.
+- Begrenzter eigener Parser mit Dezimalarithmetik; unvollständige Ausdrücke, Division durch null, nicht endliche/extreme Ergebnisse werden vor Speicherung abgelehnt. Keine Ausführung fremden Codes, keine neue Rundungsregel für Punkte, keine geänderten Katalogdaten.
+- Keine zusätzlichen JSON-/Preference-Felder oder Migration, Backup-Schema 8. Nur berechnete Zahlen werden gespeichert, historische Einträge bleiben unverändert. 21 neue Logik-/Android-Flusstests; lokale Umgebung nicht verfügbar, Validierung über GitHub CI.
+- CI protokolliert tatsächliche Test-/Lint-Ergebnisse und prüft beim Release zusätzlich die bekannte Signatur und Gleichheit des öffentlichen APK-Downloads.
+
 ## 0.20.4 – Wiegezustand bei gescannten Nudeln und Reis
 
 - Explizite Wahl zwischen Packungswerten und einer gekochten Bibliotheksreferenz bei erkannten einfachen Barcode-Nudeln/Reis. Ohne vollständige Auswahl wird nichts gebucht; mehrere passende Referenzen werden nicht stillschweigend gewählt. Vollkorn-Muscheln werden als Pasta berücksichtigt, Meeresfrüchte, gefüllte Nudeln, Soßen, Fertiggerichte und fehlende Referenzen nicht pauschal ersetzt.
