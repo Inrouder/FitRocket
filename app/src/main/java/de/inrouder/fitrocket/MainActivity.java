@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
   }
   private EditText edit(String hint,String value,int input){
     EditText e=new EditText(this);e.setHint(hint);e.setSingleLine(true);e.setInputType(input);
+    if((input&android.text.InputType.TYPE_MASK_CLASS)==android.text.InputType.TYPE_CLASS_NUMBER)FitRocketNumberField.enable(e);
     e.setTextColor(ink());e.setHintTextColor(muted());
     e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(FitRocketTheme.accent(this)));
     if(galactic()){e.setTypeface(FitRocketTheme.font(this));e.setBackground(FitRocketGalaxy.surface(this,17));e.setPadding(dp(13),dp(11),dp(13),dp(11));e.setBackgroundTintList(null);e.setMinHeight(dp(52));LinearLayout.LayoutParams fieldSpace=new LinearLayout.LayoutParams(-1,-2);fieldSpace.setMargins(0,dp(5),0,dp(5));e.setLayoutParams(fieldSpace);}
@@ -319,6 +320,7 @@ public class MainActivity extends Activity {
   }
   private void barcodeManualDialog(){
     EditText field=edit("EAN / UPC (8–14 Ziffern)","",2);
+    field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);field.setTooltipText(null);
     LinearLayout holder=new LinearLayout(this);holder.setPadding(dp(20),dp(10),dp(20),dp(10));holder.addView(field);
     new AlertDialog.Builder(this).setTitle("Barcode eingeben").setView(holder)
       .setPositiveButton("Produkt suchen",(d,w)->lookupBarcode(field.getText().toString().trim()))
@@ -615,7 +617,7 @@ public class MainActivity extends Activity {
     new AlertDialog.Builder(this).setTitle("Trinkziel einstellen").setView(content)
       .setPositiveButton("Speichern",(dialog,w)->{
         try{
-          int goal=Integer.parseInt(amount.getText().toString().trim());
+          int goal=FitRocketExpression.integer(amount.getText().toString());
           if(goal<250||goal>6000||goal%250!=0)throw new Exception();
           prefs.edit().putInt("waterGoal",goal).apply();
           FitRocketWidget.refresh(this);
@@ -1090,7 +1092,7 @@ public class MainActivity extends Activity {
     query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){lastFoodQuery=s.toString();refresh[0].run();}public void afterTextChanged(Editable s){}});
     refresh[0].run();
   }
-  private double num(String s) { return Double.parseDouble(s.trim().replace(',','.')); }
+  private double num(String s) { return FitRocketExpression.number(s); }
   // FitRocket-only nutritional scoring, independent of any third-party brand.
   private int fitRocketFoodScore(double kcal,double saturated,double sugar,double protein){
     return FitRocketMath.foodPoints(kcal,saturated,sugar,protein);
@@ -1173,6 +1175,7 @@ public class MainActivity extends Activity {
     content.addView(label("Eingabeart",13));content.addView(mode);
     EditText qty=edit("Menge","1",8194);
     content.addView(qty);
+    hint(content,"Du kannst rechnen: 200 : 4 = 50. Auch +, −, × und Klammern sind möglich.");
     TextView preview=label("Punkte",19);preview.setTypeface(FitRocketTheme.font(this),Typeface.BOLD);
     content.addView(preview);
     Spinner group=groupSpinner();content.addView(group);
@@ -1254,6 +1257,7 @@ public class MainActivity extends Activity {
         new String[]{"Portionen (schnell)","Menge in "+unit+" (genau)"}));
     content.addView(label("Eingabeart",13));content.addView(mode);
     EditText amount=edit("Portionen","1",8194);content.addView(amount);
+    hint(content,"Du kannst rechnen, z. B. 200 : 4 = 50.");
     EditText per=edit("Punkte pro Referenzportion",
        needsManual?"":String.valueOf(fixed),8194);
     if(needsManual){
@@ -1364,7 +1368,7 @@ public class MainActivity extends Activity {
     LinearLayout row=new FitRocketGalaxy.Row(this);row.setGravity(Gravity.CENTER_VERTICAL);Button minus=button("−"),plus=button("+");
     minus.setContentDescription("Menge verringern");plus.setContentDescription("Menge erhöhen");
     row.addView(minus,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(48)));amount.setGravity(Gravity.CENTER);row.addView(amount,new LinearLayout.LayoutParams(0,-2,1));row.addView(plus,new LinearLayout.LayoutParams(galaxyControl(48),galaxyControl(48)));
-    for(int i=0;i<2;i++){final int sign=i==0?-1:1;(i==0?minus:plus).setOnClickListener(v->{try{double value=Double.parseDouble(amount.getText().toString().replace(',','.'));value=Math.max(min,Math.min(max,value+sign*increment));amount.setText(value==Math.rint(value)?String.valueOf((int)value):String.valueOf(value));}catch(Exception e){msg("Bitte zuerst eine gültige Menge eingeben.");}});}
+    for(int i=0;i<2;i++){final int sign=i==0?-1:1;(i==0?minus:plus).setOnClickListener(v->{try{double value=num(amount.getText().toString());value=Math.max(min,Math.min(max,value+sign*increment));amount.setText(value==Math.rint(value)?String.valueOf((int)value):String.valueOf(value));}catch(Exception e){msg("Bitte zuerst eine gültige Menge eingeben.");}});}
     return row;
   }
   private void galaxyAmounts(LinearLayout content,Spinner mode,EditText amount,Runnable refresh,String unit){
@@ -2024,7 +2028,7 @@ public class MainActivity extends Activity {
     draft.put("minutes",original.optInt("minutes",20));
     draft.put("group",group.getSelectedItem().toString());
     draft.put("servings",("recipe".equals(mode)
-        ?Integer.parseInt(servings.getText().toString().trim()):1));
+        ?FitRocketExpression.integer(servings.getText().toString()):1));
     draft.put("confidence",original.optString("confidence","niedrig"));
     draft.put("uncertainty",original.optString("uncertainty",""));
     JSONArray items=new JSONArray();
@@ -2427,7 +2431,7 @@ public class MainActivity extends Activity {
       try{
         String title=name.getText().toString().trim(),items=ingredients.getText().toString().trim(),
             instructions=steps.getText().toString().trim();
-        int time=Integer.parseInt(minutes.getText().toString().trim()),portion=Integer.parseInt(servings.getText().toString().trim());
+        int time=FitRocketExpression.integer(minutes.getText().toString()),portion=FitRocketExpression.integer(servings.getText().toString());
         if(title.isEmpty()||items.isEmpty()||instructions.isEmpty()||time<1||time>1440||portion<1||portion>20)
           throw new IllegalArgumentException();
         JSONObject recipe=new JSONObject(source.toString());
@@ -2827,7 +2831,7 @@ public class MainActivity extends Activity {
       .setPositiveButton("Zum Tagebuch",null).setNegativeButton("Schließen",null).create();
     View.OnClickListener bookRecipe=btn->{
       try{
-        int count=Integer.parseInt(amount.getText().toString().trim());
+        int count=FitRocketExpression.integer(amount.getText().toString());
         if(count<1||count>10||pts*count>2000)throw new IllegalArgumentException();
         addMeal(recipe.optString("name")+" × "+count+" Portion(en)",pts*count,
             recipe.optString("id"),"FitRocket-Rezept",meal.getSelectedItem().toString());
@@ -3293,9 +3297,9 @@ public class MainActivity extends Activity {
       .setNegativeButton("Abbrechen",null).create();
     dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(btn->{
       try{
-        int a=Integer.parseInt(first.getText().toString().trim());
-        int b=Integer.parseInt(last.getText().toString().trim());
-        int c=Integer.parseInt(every.getText().toString().trim());
+        int a=FitRocketExpression.integer(first.getText().toString());
+        int b=FitRocketExpression.integer(last.getText().toString());
+        int c=FitRocketExpression.integer(every.getText().toString());
         if(a<0||a>22||b<=a||b>23||c<1||c>6)throw new Exception();
         prefs.edit().putBoolean("waterReminderEnabled",enable.isChecked())
           .putInt("waterReminderStart",a)
@@ -3794,7 +3798,7 @@ public class MainActivity extends Activity {
       .setPositiveButton("Speichern",null).setNegativeButton("Abbrechen",null).create();
     dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(btn->{
       try{
-        int bb=Integer.parseInt(daily.getText().toString()),ww=Integer.parseInt(week.getText().toString());
+        int bb=FitRocketExpression.integer(daily.getText().toString()),ww=FitRocketExpression.integer(week.getText().toString());
         if(bb<1||bb>200||ww<0||ww>500)throw new IllegalArgumentException();
         budget=bb;weekly=ww;prefs.edit().putInt("budget",bb).putInt("weekly",ww)
           .putBoolean(FitRocketPointLedger.ROLLOVER_KEY,rollover.isChecked()).apply();
@@ -3966,8 +3970,8 @@ public class MainActivity extends Activity {
     AlertDialog d=new AlertDialog.Builder(this).setTitle("Dein Bewegungsprofil").setView(box).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",null).create();
     d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{
       try{
-        int a=Integer.parseInt(age.getText().toString().trim());
-        int h=Integer.parseInt(height.getText().toString().trim());
+        int a=FitRocketExpression.integer(age.getText().toString());
+        int h=FitRocketExpression.integer(height.getText().toString());
         double w=num(weight.getText().toString());
         int t=type.getSelectedItemPosition();
         double kcal=FitRocketMath.restingCalories(a,h,w,t);
@@ -4060,7 +4064,7 @@ public class MainActivity extends Activity {
     }
     AlertDialog d=new AlertDialog.Builder(this).setTitle("Schritte aktualisieren").setView(content).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",null).create();
     d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{
-      try{int steps=Integer.parseInt(stepField.getText().toString());if(steps<0||steps>100000)throw new IllegalArgumentException();
+      try{int steps=FitRocketExpression.integer(stepField.getText().toString());if(steps<0||steps>100000)throw new IllegalArgumentException();
         int[] speeds={80,100,120};JSONObject map=stepMap();JSONObject day=new JSONObject();
         day.put("total",steps);day.put("cadence",speeds[pace.getSelectedItemPosition()]);
         map.put(today(),day);prefs.edit().putString("stepDays",map.toString()).apply();
@@ -4437,8 +4441,8 @@ public class MainActivity extends Activity {
     EditText kcal=edit("Kalorien je Punkt",String.valueOf(prefs.getInt("kcalPerPoint",65)),2);box.addView(kcal);
     AlertDialog d=new AlertDialog.Builder(this).setTitle("FitRocket-Punkteregeln").setView(box).setNegativeButton("Abbrechen",null).setPositiveButton("Speichern",null).create();
     d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{
-      try{int steps=Integer.parseInt(threshold.getText().toString().trim());
-        int value=Integer.parseInt(kcal.getText().toString().trim());
+      try{int steps=FitRocketExpression.integer(threshold.getText().toString());
+        int value=FitRocketExpression.integer(kcal.getText().toString());
         if(steps<0||steps>20000||value<30||value>150)throw new IllegalArgumentException();
         prefs.edit().putInt("stepBaseline",steps).putInt("kcalPerPoint",value).apply();
         d.dismiss();activityPage();
@@ -4467,14 +4471,14 @@ public class MainActivity extends Activity {
     AlertDialog d=new AlertDialog.Builder(this).setTitle("Training erfassen").setView(box).setNegativeButton("Abbrechen",null).setPositiveButton("Berechnen",null).create();
     d.setOnShowListener(v->d.getButton(-1).setOnClickListener(btn->{
       try{
-        int minutes=Integer.parseInt(duration.getText().toString().trim());
+        int minutes=FitRocketExpression.integer(duration.getText().toString());
         int sport=kind.getSelectedItemPosition(),level=intensity.getSelectedItemPosition();
         if(minutes<1||minutes>600)throw new IllegalArgumentException();
         double met=FitRocketMath.activityMet(sport,level);
         double kcal=FitRocketMath.activeCalories(restDaily(),met,minutes);
         int points=FitRocketMath.points(kcal,prefs.getInt("kcalPerPoint",65));
         int defaultSteps=(sport==0?minutes*100:sport==3?minutes*150:0);
-        int counted=workoutSteps.getText().toString().trim().isEmpty()?defaultSteps:Integer.parseInt(workoutSteps.getText().toString().trim());
+        int counted=workoutSteps.getText().toString().trim().isEmpty()?defaultSteps:FitRocketExpression.integer(workoutSteps.getText().toString());
         if(counted<0||counted>100000)throw new IllegalArgumentException();
         d.dismiss();
         final int finalSteps=counted;

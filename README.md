@@ -17,7 +17,13 @@
 | [Signierung](docs/SIGNING.md) | Release-Keystore, GitHub Actions und Update-Kompatibilität |
 | [Versionshistorie](CHANGELOG.md) | Bisherige Änderungen und Entwicklungsschritte |
 
-**Aktueller Quellcode:** v0.20.4. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+**Aktueller Quellcode:** v0.20.5. Frühere Versionsüberschriften in dieser README beschreiben historische Releases und sind kein Nachweis eines erfolgreichen neuen signierten Builds. Die Galaktik-Dokumentation ist Stand 01.12.2026.
+
+## FitRocket v0.20.5 – Direkt im Zahlenfeld rechnen
+
+- Mengen und Zahlenangaben erlauben Rechnungen wie `200 : 4`, `2,5 × 2` oder `(300 - 100) / 4`. Die vorhandenen Vorschauen und Buchungen verwenden das Ergebnis.
+- Dezimalkomma/-punkt, Punkt-vor-Strich und Klammern; Plus-/Minus-Tasten rechnen mit. Ganzzahlfelder verlangen weiterhin ganze Ergebnisse. Barcode bleibt reine Zifferneingabe.
+- Ungültige Rechnungen werden abgelehnt; bestehende Bereichsgrenzen, Punkteformeln und Backups bleiben erhalten. [Details](docs/NUMBER_EXPRESSIONS.md) · [Release-Notizen](docs/releases/v0.20.5.md).
 
 ## FitRocket v0.20.4 – Nudeln und Reis passend zum Wiegezustand
 

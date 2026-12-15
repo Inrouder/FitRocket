@@ -157,13 +157,13 @@ public final class FitRocketPetUi {
         if(available<1){Toast.makeText(activity,"Dein Futtervorrat ist leer. Neue Restpunkte werden nach Tagesabschluss zu Futter.",Toast.LENGTH_LONG).show();return;}
         LinearLayout form=column();form.setPadding(dp(20),dp(8),dp(20),dp(8));
         form.addView(text("Vorrat: "+FitRocketPet.points(available)+" fiktive Futterpunkte",16));
-        EditText amount=new EditText(activity);amount.setInputType(8194);amount.setText(available>=10?"1":"0,1");amount.setTextColor(FitRocketTheme.text(activity));amount.setHint("Wie viele Futterpunkte?");form.addView(amount);
+        EditText amount=new EditText(activity);FitRocketNumberField.enable(amount);amount.setText(available>=10?"1":"0,1");amount.setTextColor(FitRocketTheme.text(activity));amount.setHint("Wie viele Futterpunkte?");form.addView(amount);
         form.addView(caption("Das Futter lässt dein Pet wachsen. Dein echtes Punktekonto bleibt unverändert."));
         AlertDialog dialog=new AlertDialog.Builder(activity).setTitle(state.optString("name")+" füttern").setView(form)
             .setPositiveButton("Füttern",null).setNegativeButton("Abbrechen",null).create();
         dialog.setOnShowListener(v->dialog.getButton(-1).setOnClickListener(btn->run(()->{
             int tenths;
-            try{tenths=new BigDecimal(amount.getText().toString().trim().replace(',','.')).movePointRight(1).intValueExact();}
+            try{tenths=FitRocketExpression.decimal(amount.getText().toString()).movePointRight(1).intValueExact();}
             catch(Exception e){throw new IllegalArgumentException("Bitte Futterpunkte mit höchstens einer Nachkommastelle eingeben.");}
             JSONObject old=state(),next=FitRocketPet.feed(old,tenths,LocalDate.now());
             int previous=FitRocketPet.stage(old),current=FitRocketPet.stage(next);dialog.dismiss();
